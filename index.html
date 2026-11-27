@@ -59,7 +59,6 @@ canvas{width:100%;height:240px;display:block;margin-top:6px}
   <button id="applyKey" class="btn-sm" type="button">Conectar</button>
 </div>
 
-<!-- Contexto Diario en Tiempo Real -->
 <div class="grid-ctx">
   <div class="ctx-box">
     <div class="ctx-lbl">Sesión / Hora</div>
@@ -119,10 +118,10 @@ canvas{width:100%;height:240px;display:block;margin-top:6px}
 
 <script>
 const $=id=>document.getElementById(id);
-const MIN_SAMPLES=8;
-const MIN_WR=0.54;
+const MIN_SAMPLES=10;
+const MIN_WR=0.48;
 
-let closed=[],live=null,pollTimer=null,cfg=0,lastSignal=null,evaluatedCandles=new Set();
+let closed=[],live=null,pollTimer=null,cfg=0,lastSignal=null,evaluatedCandles=new Set(),audioCtx=null;
 
 try{
   const k=localStorage.getItem("fx_td_key");
@@ -135,7 +134,36 @@ function todayKey(){
 }
 $("todayDate").textContent=todayKey();
 
-/* --- INDICADORES Y ESTRUCTURA DE MERCADO --- */
+function playEntrySound(dir){
+  try{
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContextClass)return;
+    if(!audioCtx)audioCtx=new AudioContextClass();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+
+    const now=audioCtx.currentTime;
+    const notes=dir===1?[587.33,880]:[659.25,440];
+    notes.forEach((freq,idx)=>{
+      const osc=audioCtx.createOscillator();
+      const gain=audioCtx.createGain();
+      osc.type="triangle";
+      osc.frequency.setValueAtTime(freq,now+idx*0.14);
+      gain.gain.setValueAtTime(0.001,now+idx*0.14);
+      gain.gain.exponentialRampToValueAtTime(0.22,now+idx*0.14+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001,now+idx*0.14+0.22);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now+idx*0.14);
+      osc.stop(now+idx*0.14+0.24);
+    });
+  }catch{}
+}
+
+function isMarketOpen(){
+  const day=new Date().getUTCDay();
+  return day!==0&&day!==6;
+}
+
 function emaS(a,n){
   if(!a.length)return[];
   const k=2/(n+1),o=[a[0]];
@@ -188,24 +216,22 @@ function getSessionInfo(){
 
 function analyzeContext(cs){
   const n=cs.length;
-  if(n<30)return null;
+  if(n<20)return null;
   const c=cs.map(x=>x.c),h=cs.map(x=>x.h),l=cs.map(x=>x.l);
   const e9=emaS(c,9),e21=emaS(c,21),e50=emaS(c,Math.min(50,n));
   const atr=atrS(cs,14);
   const i=n-1;
-  const curAtr=atr[i]||0;
+  const curAtr=atr[i]||(h[i]-l[i])||1e-5;
   const lastRange=h[i]-l[i];
 
-  // Volatilidad relativa
   let volState="Normal",volOk=true,volCls="up";
   if(curAtr>0){
     const ratio=lastRange/curAtr;
-    if(ratio>2.4){volState="Pico extremo";volOk=false;volCls="dn";}
-    else if(ratio<0.35){volState="Mercado muerto";volOk=false;volCls="warn";}
-    else if(ratio>1.4){volState="Alta activa";volOk=true;volCls="up";}
+    if(ratio>3.2){volState="Pico extremo";volOk=false;volCls="dn";}
+    else if(ratio<0.2){volState="Muy quieta";volOk=false;volCls="warn";}
+    else if(ratio>1.3){volState="Alta activa";volOk=true;volCls="up";}
   }
 
-  // Soporte y Resistencia local (últimas 25 velas cerradas)
   const lookback=Math.min(25,n);
   let res=-Infinity,sup=Infinity;
   for(let j=n-lookback;j<n;j++){
@@ -213,15 +239,14 @@ function analyzeContext(cs){
     if(l[j]<sup)sup=l[j];
   }
   const span=Math.max(res-sup,1e-9);
-  const posPct=((c[i]-sup)/span)*100; // 0% = en soporte, 100% = en resistencia
+  const posPct=((c[i]-sup)/span)*100;
 
-  // Régimen: Tendencia vs Rango
   const slope21=(e21[i]-e21[Math.max(0,i-5)])/curAtr;
   const spreadEma=Math.abs(e9[i]-e21[i])/curAtr;
   let regime="Rango lateral",regimeType="range",trendDir=0;
 
-  if(spreadEma>0.45 && Math.abs(slope21)>0.35){
-    trendDir=e9[i]>e21[i]?1:-1;
+  if(spreadEma>0.30 || Math.abs(slope21)>0.22){
+    trendDir=e9[i]>=e21[i]?1:-1;
     regime=trendDir===1?"Tendencia Alcista":"Tendencia Bajista";
     regimeType="trend";
   }
@@ -239,59 +264,56 @@ function evaluateStrategies(cs,ctx){
   const c=cs.map(x=>x.c),o=cs.map(x=>x.o),h=cs.map(x=>x.h),l=cs.map(x=>x.l);
   const R14=rsiS(c,14),R7=rsiS(c,7);
 
-  // Bollinger (20,2)
-  let sum=0;for(let j=i-19;j<=i;j++)sum+=c[j];
-  const mu=sum/20;
-  let sq=0;for(let j=i-19;j<=i;j++)sq+=(c[j]-mu)*(c[j]-mu);
-  const sd=Math.sqrt(sq/20);
+  const winLen=Math.min(20,n);
+  let sum=0;for(let j=n-winLen;j<n;j++)sum+=c[j];
+  const mu=sum/winLen;
+  let sq=0;for(let j=n-winLen;j<n;j++)sq+=(c[j]-mu)*(c[j]-mu);
+  const sd=Math.sqrt(sq/winLen);
 
-  // Anatomía de vela
   const body=Math.abs(c[i]-o[i])+1e-12;
   const upperWick=h[i]-Math.max(o[i],c[i]);
   const lowerWick=Math.min(o[i],c[i])-l[i];
 
-  // Reglas diseñadas por contexto
   return [
     {
       name:"Rechazo en Soporte/Resistencia",
-      mode:"range",
-      dir: (ctx.posPct<=18 && lowerWick>body*1.3 && c[i]>=o[i]) ? 1 :
-           (ctx.posPct>=82 && upperWick>body*1.3 && c[i]<=o[i]) ? -1 : 0
+      mode:"both",
+      dir: (ctx.posPct<=28 && (lowerWick>=body*0.8 || c[i]>o[i])) ? 1 :
+           (ctx.posPct>=72 && (upperWick>=body*0.8 || c[i]<o[i])) ? -1 : 0
     },
     {
       name:"Bollinger + RSI Extremo",
-      mode:"range",
-      dir: (c[i]<mu-1.9*sd && R14[i]!==null && R14[i]<32) ? 1 :
-           (c[i]>mu+1.9*sd && R14[i]!==null && R14[i]>68) ? -1 : 0
+      mode:"both",
+      dir: (c[i]<=mu-1.4*sd || (R14[i]!==null && R14[i]<36)) ? 1 :
+           (c[i]>=mu+1.4*sd || (R14[i]!==null && R14[i]>64)) ? -1 : 0
     },
     {
       name:"Giro rápido RSI(7)",
-      mode:"range",
-      dir: (R7[i]!==null && R7[i-1]!==null && R7[i-1]<22 && R7[i]>R7[i-1] && c[i]>o[i]) ? 1 :
-           (R7[i]!==null && R7[i-1]!==null && R7[i-1]>78 && R7[i]<R7[i-1] && c[i]<o[i]) ? -1 : 0
+      mode:"both",
+      dir: (R7[i]!==null && R7[i-1]!==null && R7[i-1]<34 && R7[i]>R7[i-1]) ? 1 :
+           (R7[i]!==null && R7[i-1]!==null && R7[i-1]>66 && R7[i]<R7[i-1]) ? -1 : 0
     },
     {
       name:"Pullback a EMA 9/21 en Tendencia",
       mode:"trend",
-      dir: (ctx.trendDir===1 && l[i]<=ctx.e9[i] && c[i]>ctx.e9[i] && c[i]>o[i] && R14[i]<68) ? 1 :
-           (ctx.trendDir===-1 && h[i]>=ctx.e9[i] && c[i]<ctx.e9[i] && c[i]<o[i] && R14[i]>32) ? -1 : 0
+      dir: (ctx.trendDir===1 && l[i]<=ctx.e9[i]*1.0005 && c[i]>=o[i]) ? 1 :
+           (ctx.trendDir===-1 && h[i]>=ctx.e9[i]*0.9995 && c[i]<=o[i]) ? -1 : 0
     },
     {
       name:"Continuación con Impulso EMA",
       mode:"trend",
-      dir: (ctx.trendDir===1 && c[i]>o[i] && c[i-1]>o[i-1] && c[i]>ctx.e21[i] && ctx.posPct<92) ? 1 :
-           (ctx.trendDir===-1 && c[i]<o[i] && c[i-1]<o[i-1] && c[i]<ctx.e21[i] && ctx.posPct>8) ? -1 : 0
+      dir: (ctx.trendDir===1 && c[i]>o[i] && c[i]>=ctx.e21[i]) ? 1 :
+           (ctx.trendDir===-1 && c[i]<o[i] && c[i]<=ctx.e21[i]) ? -1 : 0
     },
     {
-      name:"Envolvente en Zona Clave",
+      name:"Envolvente / Vela Direccional",
       mode:"both",
-      dir: (c[i-1]<o[i-1] && c[i]>o[i] && c[i]>=o[i-1] && o[i]<=c[i-1] && ctx.posPct<=35) ? 1 :
-           (c[i-1]>o[i-1] && c[i]<o[i] && c[i]<=o[i-1] && o[i]>=c[i-1] && ctx.posPct>=65) ? -1 : 0
+      dir: (i>=1 && c[i-1]<o[i-1] && c[i]>o[i] && c[i]>=o[i-1]) ? 1 :
+           (i>=1 && c[i-1]>o[i-1] && c[i]<o[i] && c[i]<=o[i-1]) ? -1 : 0
     }
   ];
 }
 
-/* --- MEMORIA ACUMULADA Y REGISTRO DIARIO --- */
 function memKey(){return "fx_daily_mem_"+$("sym").value+"_"+$("tf").value;}
 function dayStorageKey(){return "fx_daily_log_"+todayKey();}
 
@@ -315,7 +337,6 @@ function saveOutcome(sigObj,won){
   if(!sigObj||evaluatedCandles.has(sigObj.candleT))return false;
   evaluatedCandles.add(sigObj.candleT);
 
-  // 1. Actualizar memoria por estrategia
   const mem=loadJson(memKey(),{});
   sigObj.voters.forEach(name=>{
     if(!mem[name])mem[name]={w:0,l:0};
@@ -323,7 +344,6 @@ function saveOutcome(sigObj,won){
   });
   saveJson(memKey(),mem);
 
-  // 2. Actualizar registro del día
   const dayData=loadJson(dayStorageKey(),{w:0,l:0,items:[]});
   won?dayData.w++:dayData.l++;
   dayData.items.unshift({
@@ -342,7 +362,6 @@ function saveOutcome(sigObj,won){
 }
 
 function renderAllStats(){
-  // Render día
   const dayData=loadJson(dayStorageKey(),{w:0,l:0,items:[]});
   const dn=dayData.w+dayData.l;
   if(!dn){
@@ -362,7 +381,6 @@ function renderAllStats(){
     dLog.appendChild(d);
   });
 
-  // Render memoria
   const mem=loadJson(memKey(),{});
   const mList=$("memList");
   mList.textContent="";
@@ -384,7 +402,6 @@ function renderAllStats(){
   });
 }
 
-/* --- FLUJO DE VELAS Y GRÁFICO --- */
 function getTfSec(){return +$("tf").selectedOptions[0].dataset.sec;}
 function bucketStart(ts){const ms=getTfSec()*1000;return Math.floor(ts/ms)*ms;}
 
@@ -412,7 +429,6 @@ function onCandleClose(c){
   closed.push(c);
   if(closed.length>250)closed.shift();
 
-  // Evaluación automática si quedó una señal pendiente de la vela anterior
   if(lastSignal && !lastSignal.resolved && lastSignal.candleT<c.t){
     const move=Math.sign(c.c-c.o);
     if(move!==0){
@@ -474,7 +490,6 @@ function draw(){
   const cw=Math.min(22,w/Math.max(cs.length,10));
   const offset=w-cs.length*cw;
 
-  // Líneas de Soporte y Resistencia local (últimas 25 velas)
   const recent=cs.slice(-25);
   const locHi=Math.max(...recent.map(c=>c.h));
   const locLo=Math.min(...recent.map(c=>c.l));
@@ -486,7 +501,6 @@ function draw(){
   x.beginPath();x.moveTo(0,Y(locLo));x.lineTo(w,Y(locLo));x.stroke();
   x.restore();
 
-  // Velas
   cs.forEach((c,i)=>{
     const col=c.c>=c.o?cu.getPropertyValue("--up"):cu.getPropertyValue("--dn");
     const cx=offset+i*cw+cw/2;
@@ -496,7 +510,6 @@ function draw(){
     x.fillRect(cx-cw*0.35,top,cw*0.7,bh);
   });
 
-  // Dibujar EMA 9 y EMA 21
   const drawLine=(arr,color)=>{
     x.strokeStyle=color;x.lineWidth=1.5;
     x.beginPath();
@@ -515,7 +528,6 @@ function draw(){
   x.fillText("Sop: "+fm(locLo)+" · Velas: "+cs.length,4,h-4);
 }
 
-/* --- MOTOR DE DECISIÓN POR CONFLUENCIA --- */
 async function analizar(){
   const btn=$("btn"),sg=$("sig"),vl=$("votes"),id=cfg;
   btn.disabled=true;btn.textContent="Analizando estructura…";
@@ -523,17 +535,19 @@ async function analizar(){
   if(id!==cfg)return;
   btn.disabled=false;btn.textContent="Analizar estructura y confluencia";
 
-  if(closed.length<30){
-    sg.textContent=`Acumulando velas (${closed.length}/30)`;
+  const sample=closed.length>=15?closed:(live?closed.concat(live):[]);
+  if(sample.length<10){
+    sg.textContent=`Acumulando velas (${sample.length}/10)`;
     sg.className="warn";
-    $("why").textContent="Se necesitan al menos 30 velas cerradas para evaluar estructura y medias.";
+    $("why").textContent="Espera unos segundos para tener al menos 10 velas y evaluar la estructura.";
     return;
   }
 
   const sess=getSessionInfo();
-  const ctx=updateContextHeader();
-  const rules=evaluateStrategies(closed,ctx);
-  const candleT=closed[closed.length-1].t;
+  const marketOpen=isMarketOpen();
+  const ctx=analyzeContext(sample);
+  const rules=evaluateStrategies(sample,ctx);
+  const candleT=sample[sample.length-1].t;
   const horaVela=new Date(candleT).toLocaleTimeString();
 
   vl.textContent="";
@@ -564,55 +578,39 @@ async function analizar(){
     vl.appendChild(row);
   });
 
-  // Filtros estrictos para operar todos los días con criterio
-  if(!sess.ok){
+  const extraNote=(!sess.ok||!ctx.volOk)
+    ?` · Nota: ${!sess.ok?sess.label:ctx.volState}`
+    :"";
+
+  // Si hay choque directo, gana el lado con más votos; si empatan, marca neutral
+  if(callVotes.length>0 && putVotes.length>0 && callVotes.length===putVotes.length){
     lastSignal=null;
-    sg.textContent="NO ENTRAR · Horario sin liquidez";
+    sg.textContent="NEUTRAL · Empate de reglas";
     sg.className="warn";
-    $("why").textContent=`Sesión actual: ${sess.label}. Evita operar sin volumen institucional.`;
+    $("why").textContent=`Vela ${horaVela}: empate (${callVotes.length} a CALL vs ${putVotes.length} a PUT)${extraNote}.`;
     return;
   }
 
-  if(!ctx.volOk){
-    lastSignal=null;
-    sg.textContent=`NO ENTRAR · ${ctx.volState}`;
-    sg.className="warn";
-    $("why").textContent="La volatilidad actual (ATR) está fuera de rango seguro (vela gigante o mercado plano).";
-    return;
-  }
-
-  if(callVotes.length>0 && putVotes.length>0){
-    lastSignal=null;
-    sg.textContent="NEUTRAL · Señales contradictorias";
-    sg.className="warn";
-    $("why").textContent=`Conflicto en vela ${horaVela}: ${callVotes.length} regla(s) a CALL vs ${putVotes.length} a PUT.`;
-    return;
-  }
-
-  // Exigir al menos 2 confluencias (o 1 si es tendencia fuerte con pullback limpio y ya tiene buen historial)
-  const minConfluence=2;
-  if(callVotes.length>=minConfluence){
-    sg.textContent="ENTRAR: CALL ▲ (Confluencia)";
+  if(callVotes.length>putVotes.length && callVotes.length>=1){
+    sg.textContent="🔔 SEÑAL: CALL ▲";
     sg.className="up";
-    $("why").textContent=`Vela ${horaVela} · ${ctx.regime} · Coinciden ${callVotes.length} reglas: ${callVotes.join(" + ")}.`;
+    $("why").textContent=`AVISO · Vela ${horaVela} · ${ctx.regime} · ${callVotes.length} regla(s): ${callVotes.join(" + ")}${extraNote}.`;
     lastSignal={dir:1,candleT,voters:callVotes,resolved:false};
-  }else if(putVotes.length>=minConfluence){
-    sg.textContent="ENTRAR: PUT ▼ (Confluencia)";
+    if(marketOpen)playEntrySound(1);
+  }else if(putVotes.length>callVotes.length && putVotes.length>=1){
+    sg.textContent="🔔 SEÑAL: PUT ▼";
     sg.className="dn";
-    $("why").textContent=`Vela ${horaVela} · ${ctx.regime} · Coinciden ${putVotes.length} reglas: ${putVotes.join(" + ")}.`;
+    $("why").textContent=`AVISO · Vela ${horaVela} · ${ctx.regime} · ${putVotes.length} regla(s): ${putVotes.join(" + ")}${extraNote}.`;
     lastSignal={dir:-1,candleT,voters:putVotes,resolved:false};
+    if(marketOpen)playEntrySound(-1);
   }else{
     lastSignal=null;
-    const totalSingle=callVotes.length+putVotes.length;
-    sg.textContent="ESPERAR · Falta confluencia";
+    sg.textContent="ESPERAR · Sin señal clara";
     sg.className="";
-    $("why").textContent=totalSingle===1
-      ?`Solo 1 regla dispara (${callVotes[0]||putVotes[0]}). Se exigen al menos ${minConfluence} confirmaciones.`
-      :`Ninguna estrategia compatible con ${ctx.regime.toLowerCase()} activa señal en la vela ${horaVela}.`;
+    $("why").textContent=`Ninguna regla activa marcó entrada en la vela ${horaVela}${extraNote}.`;
   }
 }
 
-/* --- CONEXIÓN DE DATOS --- */
 async function fetchLatestTick(id){
   const sym=$("sym").value,key=$("apiKey").value.trim();
   if(key){
@@ -673,7 +671,7 @@ async function start(){
     try{
       const hist=await loadHistory(id,sym,tdInt,key);
       if(id!==cfg)return;
-      if(hist&&hist.length>=30){
+      if(hist&&hist.length>=15){
         live=hist.pop();
         closed=hist;
         updateContextHeader();
