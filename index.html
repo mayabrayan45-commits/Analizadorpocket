@@ -31,11 +31,11 @@
 
     body {
       margin: 0;
-      padding: 12px;
+      padding: 10px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.4;
+      line-height: 1.35;
     }
 
     .app {
@@ -43,14 +43,14 @@
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 14px;
+      padding: 12px;
     }
 
     .header {
@@ -58,12 +58,12 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .title-group h1 {
       margin: 0;
-      font-size: 1.08rem;
+      font-size: 1.05rem;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -74,7 +74,7 @@
       background: rgba(16, 185, 129, 0.18);
       color: #34d399;
       border: 1px solid rgba(16, 185, 129, 0.45);
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       padding: 2px 8px;
       border-radius: 999px;
       font-weight: 700;
@@ -86,33 +86,24 @@
       border: 1px solid rgba(239, 68, 68, 0.45);
     }
 
-    .subtitle {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .api-bar {
+    .controls-compact {
       display: grid;
-      grid-template-columns: 1fr auto;
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
+      margin-top: 10px;
     }
 
-    .controls {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-      gap: 10px;
-      margin-top: 12px;
+    @media (max-width: 620px) {
+      .controls-compact {
+        grid-template-columns: 1fr 1fr;
+      }
     }
 
     label {
       display: block;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       color: var(--muted);
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
     select, input, button {
@@ -121,8 +112,8 @@
       border: 1px solid var(--border);
       background: var(--panel-2);
       color: var(--text);
-      padding: 9px 11px;
-      font-size: 0.86rem;
+      padding: 8px 10px;
+      font-size: 0.84rem;
       font-weight: 600;
     }
 
@@ -153,21 +144,26 @@
 
     .action-row {
       display: grid;
-      grid-template-columns: 1.5fr 1fr 1fr;
+      grid-template-columns: 1.6fr 1fr 1fr;
       gap: 8px;
-      margin-top: 12px;
+      margin-top: 10px;
     }
 
     @media (max-width: 600px) {
       .action-row {
-        grid-template-columns: 1fr;
+        grid-template-columns: 1fr 1fr;
+      }
+      .action-row .btn-analyze {
+        grid-column: 1 / -1;
+        padding: 10px;
       }
     }
 
+    /* Bloque principal pegado arriba: gráfico + señal */
     .grid-main {
       display: grid;
       grid-template-columns: 1.45fr 1fr;
-      gap: 12px;
+      gap: 10px;
     }
 
     @media (max-width: 780px) {
@@ -180,19 +176,19 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       font-size: 0.85rem;
     }
 
     .price-live {
-      font-size: 1.08rem;
+      font-size: 1.05rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
 
     canvas {
       width: 100%;
-      height: 310px;
+      height: 255px;
       display: block;
       border-radius: 10px;
       background: #0d131d;
@@ -202,21 +198,21 @@
     .legend {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 8px;
-      font-size: 0.75rem;
+      gap: 10px;
+      margin-top: 6px;
+      font-size: 0.72rem;
       color: var(--muted);
     }
 
     .signal-box {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
     .direction-banner {
       border-radius: 12px;
-      padding: 14px;
+      padding: 12px;
       text-align: center;
       border: 1px solid var(--border);
       background: var(--panel-2);
@@ -235,25 +231,25 @@
     }
 
     .dir-label {
-      font-size: 1.35rem;
+      font-size: 1.28rem;
       font-weight: 800;
       letter-spacing: 0.5px;
     }
 
     .prob-value {
-      font-size: 2.15rem;
+      font-size: 2rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
-      margin: 4px 0;
+      margin: 2px 0;
     }
 
     .meter-track {
       width: 100%;
-      height: 10px;
+      height: 9px;
       background: rgba(255, 255, 255, 0.08);
       border-radius: 999px;
       overflow: hidden;
-      margin-top: 8px;
+      margin-top: 6px;
     }
 
     .meter-fill {
@@ -266,9 +262,9 @@
     .factors {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      font-size: 0.8rem;
-      max-height: 240px;
+      gap: 5px;
+      font-size: 0.78rem;
+      max-height: 185px;
       overflow-y: auto;
     }
 
@@ -277,17 +273,24 @@
       justify-content: space-between;
       gap: 8px;
       background: var(--panel-2);
-      padding: 7px 10px;
+      padding: 6px 9px;
       border-radius: 8px;
+    }
+
+    .api-bar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-top: 8px;
     }
 
     .history-list {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 210px;
+      max-height: 180px;
       overflow-y: auto;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
     }
 
     .hist-item {
@@ -295,46 +298,36 @@
       justify-content: space-between;
       align-items: center;
       background: var(--panel-2);
-      padding: 8px 10px;
+      padding: 7px 10px;
       border-radius: 8px;
     }
 
     .tag-up { color: #34d399; font-weight: 700; }
     .tag-down { color: #f87171; font-weight: 700; }
     .note {
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       color: var(--muted);
     }
   </style>
 </head>
 <body>
   <div class="app">
+    <!-- Panel superior compacto + botón analizar pegado al gráfico -->
     <div class="card">
       <div class="header">
         <div class="title-group">
           <h1>Analizador Forex Live <span class="badge-live" id="connBadge">CONECTANDO...</span></h1>
-          <div class="subtitle">Pares principales de Pocket Option · Señal directa SUBE o BAJA (1%–100%)</div>
         </div>
         <div class="note" id="clockInfo">Última lectura: --:--:--</div>
       </div>
 
-      <div class="api-bar">
-        <div>
-          <label for="apiKeyInput">API Key gratuita de Twelve Data (para Forex en vivo: EUR/USD, GBP/USD, USD/JPY, Oro, etc.)</label>
-          <input type="text" id="apiKeyInput" placeholder="Pega aquí tu API Key de twelvedata.com (se guarda en tu teléfono)" />
-        </div>
-        <div style="display:flex; align-items:flex-end;">
-          <button class="btn-primary" id="btnSaveKey">Conectar</button>
-        </div>
-      </div>
-
-      <div class="controls">
+      <div class="controls-compact">
         <div>
           <label for="pairSelect">Par Forex / Activo</label>
           <select id="pairSelect"></select>
         </div>
         <div>
-          <label for="tfSelect">Temporalidad de velas</label>
+          <label for="tfSelect">Temporalidad</label>
           <select id="tfSelect">
             <option value="1min" selected>1 minuto (1m)</option>
             <option value="5min">5 minutos (5m)</option>
@@ -342,9 +335,9 @@
           </select>
         </div>
         <div>
-          <label for="refreshSelect">Frecuencia de lectura</label>
+          <label for="refreshSelect">Lectura auto</label>
           <select id="refreshSelect">
-            <option value="8000" selected>Cada 8s (cuida cuota gratis)</option>
+            <option value="8000" selected>Cada 8s</option>
             <option value="15000">Cada 15s</option>
             <option value="30000">Cada 30s</option>
           </select>
@@ -354,10 +347,11 @@
       <div class="action-row">
         <button class="btn-analyze" id="btnAnalyzeMarket">Analizar mercado</button>
         <button class="btn-primary" id="btnRegister">Registrar señal</button>
-        <button id="btnManualRefresh">Actualizar velas</button>
+        <button id="btnManualRefresh">Recargar gráfico</button>
       </div>
     </div>
 
+    <!-- Gráfico y resultado de señal juntos -->
     <div class="grid-main">
       <div class="card">
         <div class="chart-top">
@@ -367,12 +361,12 @@
           </div>
           <div class="price-live" id="livePrice">--.-----</div>
         </div>
-        <canvas id="chartCanvas" width="700" height="310"></canvas>
+        <canvas id="chartCanvas" width="700" height="255"></canvas>
         <div class="legend">
           <span>● EMA 9 (Azul)</span>
           <span>● EMA 21 (Ámbar)</span>
           <span>● Bollinger (20,2)</span>
-          <span class="note" id="feedNote">Selecciona BTC/USD para stream 24/7 sin API Key o ingresa tu clave para Forex real.</span>
+          <span class="note" id="feedNote">BTC/USD en vivo 24/7 sin clave o ingresa API Key para Forex.</span>
         </div>
       </div>
 
@@ -389,6 +383,15 @@
         <div class="factors" id="factorsBox">
           <div class="note">Sin análisis ejecutado aún.</div>
         </div>
+      </div>
+    </div>
+
+    <!-- API Key + Historial debajo -->
+    <div class="card">
+      <label for="apiKeyInput">API Key gratuita de Twelve Data (para Forex en vivo: EUR/USD, GBP/USD, USD/JPY, Oro, etc.)</label>
+      <div class="api-bar">
+        <input type="text" id="apiKeyInput" placeholder="Pega aquí tu API Key de twelvedata.com" />
+        <button class="btn-primary" id="btnSaveKey">Conectar</button>
       </div>
     </div>
 
@@ -531,7 +534,7 @@
         return {
           direction: "SUBE (CALL)",
           prob: 50,
-          summary: "Pocos datos disponibles; lectura base equilibrada.",
+          summary: "Lectura base equilibrada.",
           factors: [{ name: "Lectura base", val: "50%" }]
         };
       }
@@ -661,7 +664,7 @@
       minP -= pad;
       maxP += pad;
 
-      const yPos = p => h - 22 - ((p - minP) / (maxP - minP)) * (h - 40);
+      const yPos = p => h - 18 - ((p - minP) / (maxP - minP)) * (h - 32);
       const slotW = (w - 24) / visible.length;
       const candleW = Math.max(4, slotW * 0.62);
 
@@ -739,12 +742,29 @@
       renderHistory();
     }
 
-    function runManualAnalysis(saveRecord = true) {
+    async function refreshAndAnalyze() {
+      // Recarga las velas del mercado en vivo antes de calcular la señal
+      if (currentPair.type === "crypto") {
+        const intervalMap = { "1min": "1m", "5min": "5m", "15min": "15m" };
+        const tf = intervalMap[tfSelect.value] || "1m";
+        try {
+          const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${tf}&limit=55`);
+          const data = await res.json();
+          candles = data.map(k => ({
+            open: parseFloat(k[1]),
+            high: parseFloat(k[2]),
+            low: parseFloat(k[3]),
+            close: parseFloat(k[4])
+          }));
+        } catch (e) {}
+      } else if (apiKeyInput.value.trim()) {
+        await fetchForexCandles();
+      }
+
+      updateChartOnly();
       currentAnalysis = analyzeMarket(candles);
       renderSignal(currentAnalysis);
-      if (saveRecord) {
-        addToHistory(currentAnalysis);
-      }
+      addToHistory(currentAnalysis);
     }
 
     function cleanupConnections() {
@@ -806,7 +826,7 @@
       const key = apiKeyInput.value.trim();
       if (!key) {
         setBadge("FALTA API KEY", false);
-        feedNote.textContent = "Pega tu API Key gratuita de Twelve Data arriba y pulsa Conectar para leer Forex real.";
+        feedNote.textContent = "Pega tu API Key gratuita de Twelve Data abajo para leer Forex real.";
         return;
       }
 
@@ -888,7 +908,7 @@
     });
 
     btnAnalyzeMarket.addEventListener("click", () => {
-      runManualAnalysis(true);
+      refreshAndAnalyze();
     });
 
     pairSelect.addEventListener("change", () => {
