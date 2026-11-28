@@ -159,7 +159,6 @@
       }
     }
 
-    /* Bloque principal pegado arriba: gráfico + señal */
     .grid-main {
       display: grid;
       grid-template-columns: 1.45fr 1fr;
@@ -263,8 +262,8 @@
       display: flex;
       flex-direction: column;
       gap: 5px;
-      font-size: 0.78rem;
-      max-height: 185px;
+      font-size: 0.76rem;
+      max-height: 225px;
       overflow-y: auto;
     }
 
@@ -312,7 +311,6 @@
 </head>
 <body>
   <div class="app">
-    <!-- Panel superior compacto + botón analizar pegado al gráfico -->
     <div class="card">
       <div class="header">
         <div class="title-group">
@@ -351,7 +349,6 @@
       </div>
     </div>
 
-    <!-- Gráfico y resultado de señal juntos -->
     <div class="grid-main">
       <div class="card">
         <div class="chart-top">
@@ -386,7 +383,6 @@
       </div>
     </div>
 
-    <!-- API Key + Historial debajo -->
     <div class="card">
       <label for="apiKeyInput">API Key gratuita de Twelve Data (para Forex en vivo: EUR/USD, GBP/USD, USD/JPY, Oro, etc.)</label>
       <div class="api-bar">
@@ -484,13 +480,59 @@
       const mean = slice.reduce((a, b) => a + b, 0) / period;
       const variance = slice.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / period;
       const std = Math.sqrt(variance);
-      return { upper: mean + mult * std, middle: mean, lower: mean - mult * std };
+      return { upper: mean + mult * std, middle: mean, lower: mean - mult * std, std };
     }
 
-    function detectPatterns(list) {
-      const patterns = [];
-      if (list.length < 2) return patterns;
+    // 1. MACD (12, 26, 9)
+    function calcMacd(closes) {
+      if (closes.length < 26) return null;
+      const e12 = ema(closes, 12);
+      const e26 = ema(closes, 26);
+      const macdLine = closes.map((_, i) => e12[i] - e26[i]);
+      const signalLine = ema(macdLine, 9);
+      const len = macdLine.length;
+      return {
+        macd: macdLine[len - 1],
+        signal: signalLine[len - 1],
+        prevMacd: macdLine[len - 2] ?? macdLine[len - 1],
+        prevSignal: signalLine[len - 2] ?? signalLine[len - 1]
+      };
+    }
 
+    // 2. Estocástico %K / %D (14, 3)
+    function calcStochastic(list, period = 14) {
+      if (list.length < period) return null;
+      const slice = list.slice(-period);
+      const highest = Math.max(...slice.map(c => c.high));
+      const lowest = Math.min(...slice.map(c => c.low));
+      const range = Math.max(1e-9, highest - lowest);
+      const k = ((list[list.length - 1].close - lowest) / range) * 100;
+      return { k };
+    }
+
+    // 3. ATR (14)
+    function calcAtr(list, period = 14) {
+      if (list.length < period + 1) return null;
+      const trs = [];
+      for (let i = list.length - period; i < list.length; i++) {
+        const curr = list[i];
+        const prevClose = list[i - 1].close;
+        const tr = Math.max(
+          curr.high - curr.low,
+          Math.abs(curr.high - prevClose),
+          Math.abs(curr.low - prevClose)
+        );
+        trs.push(tr);
+      }
+      return trs.reduce((a, b) => a + b, 0) / trs.length;
+    }
+
+    function detectPatternsAndTools(list) {
+      const items = [];
+      if (list.length < 2) return items;
+
+      const closes = list.map(c => c.close);
+      const prev2 = list[list.length - 3] || list[list.length - 2];
       const prev = list[list.length - 2];
       const curr = list[list.length - 1];
 
@@ -502,31 +544,196 @@
       const upperWick = curr.high - Math.max(curr.open, curr.close);
       const lowerWick = Math.min(curr.open, curr.close) - curr.low;
 
+      // Envolvente base
       if (!prevBull && currBull && curr.open <= prev.close && curr.close >= prev.open && currBody > prevBody * 0.9) {
-        patterns.push({ name: "Patrón: Envolvente alcista", score: 15, side: "up", tag: "+15% SUBE" });
+        items.push({ name: "Envolvente alcista", score: 15, side: "up", tag: "+15% SUBE" });
       } else if (prevBull && !currBull && curr.open >= prev.close && curr.close <= prev.open && currBody > prevBody * 0.9) {
-        patterns.push({ name: "Patrón: Envolvente bajista", score: 15, side: "down", tag: "+15% BAJA" });
+        items.push({ name: "Envolvente bajista", score: 15, side: "down", tag: "+15% BAJA" });
       }
 
+      // Rechazo de mechas base
       if (lowerWick > currBody * 1.8 && lowerWick > totalRange * 0.45) {
-        patterns.push({ name: "Patrón: Rechazo mecha inferior", score: 12, side: "up", tag: "+12% SUBE" });
+        items.push({ name: "Rechazo mecha inferior", score: 12, side: "up", tag: "+12% SUBE" });
       }
-
       if (upperWick > currBody * 1.8 && upperWick > totalRange * 0.45) {
-        patterns.push({ name: "Patrón: Rechazo mecha superior", score: 12, side: "down", tag: "+12% BAJA" });
+        items.push({ name: "Rechazo mecha superior", score: 12, side: "down", tag: "+12% BAJA" });
       }
 
+      // Racha 3 velas base
       if (list.length >= 3) {
         const last3 = list.slice(-3);
         const greens = last3.filter(c => c.close >= c.open).length;
-        if (greens === 3) {
-          patterns.push({ name: "Patrón: 3 velas alcistas seguidas", score: 12, side: "up", tag: "+12% SUBE" });
-        } else if (greens === 0) {
-          patterns.push({ name: "Patrón: 3 velas bajistas seguidas", score: 12, side: "down", tag: "+12% BAJA" });
+        if (greens === 3) items.push({ name: "3 velas alcistas seguidas", score: 12, side: "up", tag: "+12% SUBE" });
+        else if (greens === 0) items.push({ name: "3 velas bajistas seguidas", score: 12, side: "down", tag: "+12% BAJA" });
+      }
+
+      // --- 16 HERRAMIENTAS / PATRONES ADICIONALES ---
+
+      // 1. MACD (12, 26, 9)
+      const macdData = calcMacd(closes);
+      if (macdData) {
+        if (macdData.macd >= macdData.signal) {
+          items.push({ name: "MACD sobre señal", score: 14, side: "up", tag: "+14% SUBE" });
+        } else {
+          items.push({ name: "MACD bajo señal", score: 14, side: "down", tag: "+14% BAJA" });
         }
       }
 
-      return patterns;
+      // 2. Estocástico %K (14)
+      const stoch = calcStochastic(list, 14);
+      if (stoch) {
+        if (stoch.k < 20) {
+          items.push({ name: `Estocástico sobreventa (${stoch.k.toFixed(0)})`, score: 13, side: "up", tag: "+13% SUBE" });
+        } else if (stoch.k > 80) {
+          items.push({ name: `Estocástico sobrecompra (${stoch.k.toFixed(0)})`, score: 13, side: "down", tag: "+13% BAJA" });
+        }
+      }
+
+      // 3. ATR (14) de volatilidad
+      const atr = calcAtr(list, 14);
+      if (atr) {
+        const highVol = totalRange >= atr * 1.25;
+        items.push({
+          name: highVol ? "ATR expansión de volatilidad" : "ATR volatilidad contenida",
+          score: 10,
+          side: currBull ? "up" : "down",
+          tag: currBull ? "+10% SUBE" : "+10% BAJA"
+        });
+      }
+
+      // 4. Ruptura Canal Donchian (20 velas)
+      if (list.length >= 21) {
+        const prev20 = list.slice(-21, -1);
+        const max20 = Math.max(...prev20.map(c => c.high));
+        const min20 = Math.min(...prev20.map(c => c.low));
+        if (curr.close > max20) {
+          items.push({ name: "Ruptura máxima Donchian (20)", score: 14, side: "up", tag: "+14% SUBE" });
+        } else if (curr.close < min20) {
+          items.push({ name: "Ruptura mínima Donchian (20)", score: 14, side: "down", tag: "+14% BAJA" });
+        }
+      }
+
+      // 5. Soporte / Resistencia intradía (10 velas)
+      if (list.length >= 11) {
+        const prev10 = list.slice(-11, -1);
+        const res10 = Math.max(...prev10.map(c => c.high));
+        const sup10 = Math.min(...prev10.map(c => c.low));
+        const distRes = Math.abs(res10 - curr.close);
+        const distSup = Math.abs(curr.close - sup10);
+        if (distSup <= distRes) {
+          items.push({ name: "Cerca de soporte intradía", score: 13, side: "up", tag: "+13% SUBE" });
+        } else {
+          items.push({ name: "Cerca de resistencia intradía", score: 13, side: "down", tag: "+13% BAJA" });
+        }
+      }
+
+      // 6. Pendiente EMA 21
+      const ema21Series = ema(closes, Math.min(21, closes.length));
+      if (ema21Series.length >= 4) {
+        const slope = ema21Series[ema21Series.length - 1] - ema21Series[ema21Series.length - 4];
+        if (slope >= 0) {
+          items.push({ name: "Pendiente EMA 21 ascendente", score: 11, side: "up", tag: "+11% SUBE" });
+        } else {
+          items.push({ name: "Pendiente EMA 21 descendente", score: 11, side: "down", tag: "+11% BAJA" });
+        }
+      }
+
+      // 7. Filtro EMA 50
+      if (closes.length >= 25) {
+        const ema50Series = ema(closes, Math.min(50, closes.length));
+        const e50 = ema50Series[ema50Series.length - 1];
+        if (curr.close >= e50) {
+          items.push({ name: "Precio sobre EMA 50", score: 12, side: "up", tag: "+12% SUBE" });
+        } else {
+          items.push({ name: "Precio bajo EMA 50", score: 12, side: "down", tag: "+12% BAJA" });
+        }
+      }
+
+      // 8. Bollinger Squeeze / expansión
+      const bb = closes.length >= 20 ? bollinger(closes, 20, 2) : null;
+      if (bb) {
+        const bandWidth = bb.upper - bb.lower;
+        const isWide = bandWidth > curr.close * 0.002;
+        items.push({
+          name: isWide ? "Bollinger expansión activa" : "Bollinger compresión (Squeeze)",
+          score: 10,
+          side: curr.close >= bb.middle ? "up" : "down",
+          tag: curr.close >= bb.middle ? "+10% SUBE" : "+10% BAJA"
+        });
+      }
+
+      // 9. Patrón Doji
+      if (currBody <= totalRange * 0.12 && totalRange > 0) {
+        items.push({
+          name: "Patrón Doji (indecisión)",
+          score: 8,
+          side: currBull ? "up" : "down",
+          tag: currBull ? "+8% SUBE" : "+8% BAJA"
+        });
+      }
+
+      // 10. Patrón Martillo (Hammer)
+      if (lowerWick >= currBody * 2 && upperWick <= currBody * 0.6 && curr.close <= prev.close) {
+        items.push({ name: "Patrón Martillo", score: 14, side: "up", tag: "+14% SUBE" });
+      }
+
+      // 11. Patrón Martillo invertido
+      if (upperWick >= currBody * 2 && lowerWick <= currBody * 0.6 && curr.close <= prev.close) {
+        items.push({ name: "Patrón Martillo invertido", score: 11, side: "up", tag: "+11% SUBE" });
+      }
+
+      // 12. Patrón Estrella fugaz (Shooting Star)
+      if (upperWick >= currBody * 2 && lowerWick <= currBody * 0.6 && curr.close >= prev2.close) {
+        items.push({ name: "Patrón Estrella fugaz", score: 14, side: "down", tag: "+14% BAJA" });
+      }
+
+      // 13. Patrón Marubozu (cuerpo lleno >= 75% del rango)
+      if (currBody >= totalRange * 0.75) {
+        items.push({
+          name: currBull ? "Patrón Marubozu alcista" : "Patrón Marubozu bajista",
+          score: 13,
+          side: currBull ? "up" : "down",
+          tag: currBull ? "+13% SUBE" : "+13% BAJA"
+        });
+      }
+
+      // 14. Patrón Harami alcista / bajista
+      if (
+        prevBody > currBody * 1.6 &&
+        Math.max(curr.open, curr.close) <= Math.max(prev.open, prev.close) &&
+        Math.min(curr.open, curr.close) >= Math.min(prev.open, prev.close)
+      ) {
+        items.push({
+          name: currBull ? "Patrón Harami alcista" : "Patrón Harami bajista",
+          score: 11,
+          side: currBull ? "up" : "down",
+          tag: currBull ? "+11% SUBE" : "+11% BAJA"
+        });
+      }
+
+      // 15. Patrón 3 cierres direccionales sucesivos
+      if (list.length >= 4) {
+        const c3 = list.slice(-3);
+        const upCloses = c3[0].close < c3[1].close && c3[1].close < c3[2].close;
+        const downCloses = c3[0].close > c3[1].close && c3[1].close > c3[2].close;
+        if (upCloses) items.push({ name: "Patrón: 3 cierres al alza", score: 14, side: "up", tag: "+14% SUBE" });
+        else if (downCloses) items.push({ name: "Patrón: 3 cierres a la baja", score: 14, side: "down", tag: "+14% BAJA" });
+      }
+
+      // 16. Nivel psicológico / decimal redondo
+      const stepUnit = Math.pow(10, -Math.max(1, currentPair.decimals - 2));
+      const nearestRound = Math.round(curr.close / stepUnit) * stepUnit;
+      const distRound = Math.abs(curr.close - nearestRound);
+      if (distRound <= stepUnit * 0.25) {
+        items.push({
+          name: "Reacción en nivel redondo",
+          score: 9,
+          side: curr.close >= nearestRound ? "up" : "down",
+          tag: curr.close >= nearestRound ? "+9% SUBE" : "+9% BAJA"
+        });
+      }
+
+      return items;
     }
 
     function analyzeMarket(list) {
@@ -545,12 +752,10 @@
       const ema21 = ema(closes, Math.min(21, closes.length));
       const bb = closes.length >= 20 ? bollinger(closes, 20, 2) : null;
       const currentRsi = rsi(closes, Math.min(14, closes.length - 1));
-      const patterns = detectPatterns(list);
+      const extraItems = detectPatternsAndTools(list);
 
       const e9 = ema9[ema9.length - 1];
       const e21 = ema21[ema21.length - 1];
-      const prevE9 = ema9[ema9.length - 2] || e9;
-      const prevE21 = ema21[ema21.length - 2] || e21;
 
       let bullScore = 0;
       let bearScore = 0;
@@ -558,18 +763,10 @@
 
       if (e9 >= e21) {
         bullScore += 18;
-        factors.push({ name: "Indicador EMA 9 >= EMA 21", val: "+18% SUBE" });
+        factors.push({ name: "EMA 9 >= EMA 21", val: "+18% SUBE" });
       } else {
         bearScore += 18;
-        factors.push({ name: "Indicador EMA 9 < EMA 21", val: "+18% BAJA" });
-      }
-
-      if (prevE9 <= prevE21 && e9 > e21) {
-        bullScore += 12;
-        factors.push({ name: "Cruce alcista EMA 9/21", val: "+12% SUBE" });
-      } else if (prevE9 >= prevE21 && e9 < e21) {
-        bearScore += 12;
-        factors.push({ name: "Cruce bajista EMA 9/21", val: "+12% BAJA" });
+        factors.push({ name: "EMA 9 < EMA 21", val: "+18% BAJA" });
       }
 
       if (currentRsi < 35) {
@@ -589,23 +786,17 @@
       if (bb) {
         if (last.close <= bb.lower) {
           bullScore += 16;
-          factors.push({ name: "Bollinger: banda inferior", val: "+16% SUBE" });
+          factors.push({ name: "Bollinger banda inferior", val: "+16% SUBE" });
         } else if (last.close >= bb.upper) {
           bearScore += 16;
-          factors.push({ name: "Bollinger: banda superior", val: "+16% BAJA" });
-        } else if (last.close >= bb.middle) {
-          bullScore += 5;
-          factors.push({ name: "Bollinger: sobre media", val: "+5% SUBE" });
-        } else {
-          bearScore += 5;
-          factors.push({ name: "Bollinger: bajo media", val: "+5% BAJA" });
+          factors.push({ name: "Bollinger banda superior", val: "+16% BAJA" });
         }
       }
 
-      patterns.forEach(p => {
-        if (p.side === "up") bullScore += p.score;
-        else bearScore += p.score;
-        factors.push({ name: p.name, val: p.tag });
+      extraItems.forEach(item => {
+        if (item.side === "up") bullScore += item.score;
+        else bearScore += item.score;
+        factors.push({ name: item.name, val: item.tag });
       });
 
       const total = Math.max(1, bullScore + bearScore);
@@ -613,9 +804,7 @@
       const dominantScore = isUp ? bullScore : bearScore;
       const prob = Math.min(99, Math.max(51, Math.round((dominantScore / total) * 100)));
       const direction = isUp ? "SUBE (CALL)" : "BAJA (PUT)";
-      const summary = isUp
-        ? "Mayor peso de indicadores y patrones hacia SUBE."
-        : "Mayor peso de indicadores y patrones hacia BAJA.";
+      const summary = `${factors.length} criterios evaluados · Aprobación ${prob}% hacia ${isUp ? "SUBE" : "BAJA"}.`;
 
       return { direction, prob, summary, factors };
     }
@@ -743,7 +932,6 @@
     }
 
     async function refreshAndAnalyze() {
-      // Recarga las velas del mercado en vivo antes de calcular la señal
       if (currentPair.type === "crypto") {
         const intervalMap = { "1min": "1m", "5min": "5m", "15min": "15m" };
         const tf = intervalMap[tfSelect.value] || "1m";
