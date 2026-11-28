@@ -20,9 +20,8 @@
       --green-bg: rgba(16, 185, 129, 0.14);
       --red: #ef4444;
       --red-bg: rgba(239, 68, 68, 0.14);
-      --amber: #f59e0b;
-      --amber-bg: rgba(245, 158, 11, 0.14);
       --blue: #3b82f6;
+      --purple: #8b5cf6;
     }
 
     * {
@@ -82,9 +81,9 @@
     }
 
     .badge-warn {
-      background: rgba(245, 158, 11, 0.18);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(239, 68, 68, 0.18);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.45);
     }
 
     .subtitle {
@@ -146,6 +145,25 @@
       color: #fff;
     }
 
+    .btn-analyze {
+      background: var(--purple);
+      border-color: var(--purple);
+      color: #fff;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .action-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .grid-main {
       display: grid;
       grid-template-columns: 1.45fr 1fr;
@@ -201,6 +219,7 @@
       padding: 14px;
       text-align: center;
       border: 1px solid var(--border);
+      background: var(--panel-2);
     }
 
     .dir-call {
@@ -213,12 +232,6 @@
       background: var(--red-bg);
       border-color: rgba(239, 68, 68, 0.45);
       color: #f87171;
-    }
-
-    .dir-wait {
-      background: var(--amber-bg);
-      border-color: rgba(245, 158, 11, 0.45);
-      color: #fbbf24;
     }
 
     .dir-label {
@@ -255,11 +268,14 @@
       flex-direction: column;
       gap: 6px;
       font-size: 0.8rem;
+      max-height: 240px;
+      overflow-y: auto;
     }
 
     .factor-row {
       display: flex;
       justify-content: space-between;
+      gap: 8px;
       background: var(--panel-2);
       padding: 7px 10px;
       border-radius: 8px;
@@ -285,7 +301,6 @@
 
     .tag-up { color: #34d399; font-weight: 700; }
     .tag-down { color: #f87171; font-weight: 700; }
-    .tag-wait { color: #fbbf24; font-weight: 700; }
     .note {
       font-size: 0.74rem;
       color: var(--muted);
@@ -298,9 +313,9 @@
       <div class="header">
         <div class="title-group">
           <h1>Analizador Forex Live <span class="badge-live" id="connBadge">CONECTANDO...</span></h1>
-          <div class="subtitle">Pares principales de Pocket Option con lectura real y tasa de señal (1%–100%)</div>
+          <div class="subtitle">Pares principales de Pocket Option · Señal directa SUBE o BAJA (1%–100%)</div>
         </div>
-        <div class="note" id="clockInfo">Última actualización: --:--:--</div>
+        <div class="note" id="clockInfo">Última lectura: --:--:--</div>
       </div>
 
       <div class="api-bar">
@@ -334,10 +349,12 @@
             <option value="30000">Cada 30s</option>
           </select>
         </div>
-        <div style="display:flex; align-items:flex-end; gap:6px;">
-          <button class="btn-primary" id="btnRegister">Registrar señal</button>
-          <button id="btnManualRefresh">Actualizar</button>
-        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn-analyze" id="btnAnalyzeMarket">Analizar mercado</button>
+        <button class="btn-primary" id="btnRegister">Registrar señal</button>
+        <button id="btnManualRefresh">Actualizar velas</button>
       </div>
     </div>
 
@@ -360,26 +377,28 @@
       </div>
 
       <div class="card signal-box">
-        <div class="direction-banner dir-wait" id="signalBanner">
-          <div class="dir-label" id="signalDirection">ESPERAR</div>
-          <div class="prob-value" id="signalProb">50%</div>
-          <div class="note" id="signalSummary">Cargando velas reales del mercado...</div>
+        <div class="direction-banner" id="signalBanner">
+          <div class="dir-label" id="signalDirection">LISTO PARA ANALIZAR</div>
+          <div class="prob-value" id="signalProb">--%</div>
+          <div class="note" id="signalSummary">Pulsa "Analizar mercado" para calcular SUBE o BAJA (1%–100%).</div>
           <div class="meter-track">
             <div class="meter-fill" id="meterFill"></div>
           </div>
         </div>
 
-        <div class="factors" id="factorsBox"></div>
+        <div class="factors" id="factorsBox">
+          <div class="note">Sin análisis ejecutado aún.</div>
+        </div>
       </div>
     </div>
 
     <div class="card">
       <div class="chart-top">
-        <strong>Historial de señales registradas</strong>
+        <strong>Historial de análisis y señales</strong>
         <span class="note" id="statsSummary">Total: 0 · Sube: 0 · Baja: 0</span>
       </div>
       <div class="history-list" id="historyList">
-        <div class="note">Pulsa "Registrar señal" para guardar la lectura actual en tu sesión.</div>
+        <div class="note">Al pulsar "Analizar mercado" o "Registrar señal" aparecerán aquí tus lecturas.</div>
       </div>
     </div>
   </div>
@@ -403,6 +422,7 @@
     const refreshSelect = document.getElementById("refreshSelect");
     const apiKeyInput = document.getElementById("apiKeyInput");
     const btnSaveKey = document.getElementById("btnSaveKey");
+    const btnAnalyzeMarket = document.getElementById("btnAnalyzeMarket");
     const btnRegister = document.getElementById("btnRegister");
     const btnManualRefresh = document.getElementById("btnManualRefresh");
     const connBadge = document.getElementById("connBadge");
@@ -414,10 +434,9 @@
     let candles = [];
     let pollTimer = null;
     let binanceSocket = null;
-    let currentAnalysis = { direction: "ESPERAR", prob: 50, summary: "", factors: [] };
+    let currentAnalysis = null;
     let history = [];
 
-    // Cargar API key guardada en localStorage
     const savedKey = localStorage.getItem("td_api_key") || "";
     apiKeyInput.value = savedKey;
 
@@ -465,22 +484,65 @@
       return { upper: mean + mult * std, middle: mean, lower: mean - mult * std };
     }
 
+    function detectPatterns(list) {
+      const patterns = [];
+      if (list.length < 2) return patterns;
+
+      const prev = list[list.length - 2];
+      const curr = list[list.length - 1];
+
+      const prevBull = prev.close >= prev.open;
+      const currBull = curr.close >= curr.open;
+      const prevBody = Math.abs(prev.close - prev.open);
+      const currBody = Math.abs(curr.close - curr.open);
+      const totalRange = Math.max(1e-9, curr.high - curr.low);
+      const upperWick = curr.high - Math.max(curr.open, curr.close);
+      const lowerWick = Math.min(curr.open, curr.close) - curr.low;
+
+      if (!prevBull && currBull && curr.open <= prev.close && curr.close >= prev.open && currBody > prevBody * 0.9) {
+        patterns.push({ name: "Patrón: Envolvente alcista", score: 15, side: "up", tag: "+15% SUBE" });
+      } else if (prevBull && !currBull && curr.open >= prev.close && curr.close <= prev.open && currBody > prevBody * 0.9) {
+        patterns.push({ name: "Patrón: Envolvente bajista", score: 15, side: "down", tag: "+15% BAJA" });
+      }
+
+      if (lowerWick > currBody * 1.8 && lowerWick > totalRange * 0.45) {
+        patterns.push({ name: "Patrón: Rechazo mecha inferior", score: 12, side: "up", tag: "+12% SUBE" });
+      }
+
+      if (upperWick > currBody * 1.8 && upperWick > totalRange * 0.45) {
+        patterns.push({ name: "Patrón: Rechazo mecha superior", score: 12, side: "down", tag: "+12% BAJA" });
+      }
+
+      if (list.length >= 3) {
+        const last3 = list.slice(-3);
+        const greens = last3.filter(c => c.close >= c.open).length;
+        if (greens === 3) {
+          patterns.push({ name: "Patrón: 3 velas alcistas seguidas", score: 12, side: "up", tag: "+12% SUBE" });
+        } else if (greens === 0) {
+          patterns.push({ name: "Patrón: 3 velas bajistas seguidas", score: 12, side: "down", tag: "+12% BAJA" });
+        }
+      }
+
+      return patterns;
+    }
+
     function analyzeMarket(list) {
-      if (list.length < 22) {
+      if (!list || list.length < 2) {
         return {
-          direction: "ESPERAR",
+          direction: "SUBE (CALL)",
           prob: 50,
-          summary: "Recopilando suficientes velas reales para analizar...",
-          factors: []
+          summary: "Pocos datos disponibles; lectura base equilibrada.",
+          factors: [{ name: "Lectura base", val: "50%" }]
         };
       }
 
       const closes = list.map(c => c.close);
       const last = list[list.length - 1];
-      const ema9 = ema(closes, 9);
-      const ema21 = ema(closes, 21);
-      const bb = bollinger(closes, 20, 2);
-      const currentRsi = rsi(closes, 14);
+      const ema9 = ema(closes, Math.min(9, closes.length));
+      const ema21 = ema(closes, Math.min(21, closes.length));
+      const bb = closes.length >= 20 ? bollinger(closes, 20, 2) : null;
+      const currentRsi = rsi(closes, Math.min(14, closes.length - 1));
+      const patterns = detectPatterns(list);
 
       const e9 = ema9[ema9.length - 1];
       const e21 = ema21[ema21.length - 1];
@@ -491,76 +553,66 @@
       let bearScore = 0;
       const factors = [];
 
-      // 1. Tendencia y cruce EMA 9 / EMA 21
-      if (e9 > e21) {
-        bullScore += 20;
-        factors.push({ name: "Tendencia EMA 9 > 21", val: "+20% SUBE" });
+      if (e9 >= e21) {
+        bullScore += 18;
+        factors.push({ name: "Indicador EMA 9 >= EMA 21", val: "+18% SUBE" });
       } else {
-        bearScore += 20;
-        factors.push({ name: "Tendencia EMA 9 < 21", val: "+20% BAJA" });
+        bearScore += 18;
+        factors.push({ name: "Indicador EMA 9 < EMA 21", val: "+18% BAJA" });
       }
 
       if (prevE9 <= prevE21 && e9 > e21) {
-        bullScore += 14;
-        factors.push({ name: "Cruce alcista EMA", val: "+14% SUBE" });
+        bullScore += 12;
+        factors.push({ name: "Cruce alcista EMA 9/21", val: "+12% SUBE" });
       } else if (prevE9 >= prevE21 && e9 < e21) {
-        bearScore += 14;
-        factors.push({ name: "Cruce bajista EMA", val: "+14% BAJA" });
+        bearScore += 12;
+        factors.push({ name: "Cruce bajista EMA 9/21", val: "+12% BAJA" });
       }
 
-      // 2. RSI 14
-      if (currentRsi < 32) {
-        bullScore += 18;
-        factors.push({ name: `RSI sobreventa (${currentRsi.toFixed(1)})`, val: "+18% SUBE" });
-      } else if (currentRsi > 68) {
-        bearScore += 18;
-        factors.push({ name: `RSI sobrecompra (${currentRsi.toFixed(1)})`, val: "+18% BAJA" });
-      } else if (currentRsi >= 52) {
+      if (currentRsi < 35) {
+        bullScore += 16;
+        factors.push({ name: `RSI sobreventa (${currentRsi.toFixed(1)})`, val: "+16% SUBE" });
+      } else if (currentRsi > 65) {
+        bearScore += 16;
+        factors.push({ name: `RSI sobrecompra (${currentRsi.toFixed(1)})`, val: "+16% BAJA" });
+      } else if (currentRsi >= 50) {
         bullScore += 7;
-        factors.push({ name: `RSI impulso (${currentRsi.toFixed(1)})`, val: "+7% SUBE" });
+        factors.push({ name: `RSI alcista (${currentRsi.toFixed(1)})`, val: "+7% SUBE" });
       } else {
         bearScore += 7;
-        factors.push({ name: `RSI presión (${currentRsi.toFixed(1)})`, val: "+7% BAJA" });
+        factors.push({ name: `RSI bajista (${currentRsi.toFixed(1)})`, val: "+7% BAJA" });
       }
 
-      // 3. Bandas de Bollinger
       if (bb) {
         if (last.close <= bb.lower) {
-          bullScore += 18;
-          factors.push({ name: "Toque banda inferior BB", val: "+18% SUBE" });
+          bullScore += 16;
+          factors.push({ name: "Bollinger: banda inferior", val: "+16% SUBE" });
         } else if (last.close >= bb.upper) {
-          bearScore += 18;
-          factors.push({ name: "Toque banda superior BB", val: "+18% BAJA" });
+          bearScore += 16;
+          factors.push({ name: "Bollinger: banda superior", val: "+16% BAJA" });
+        } else if (last.close >= bb.middle) {
+          bullScore += 5;
+          factors.push({ name: "Bollinger: sobre media", val: "+5% SUBE" });
+        } else {
+          bearScore += 5;
+          factors.push({ name: "Bollinger: bajo media", val: "+5% BAJA" });
         }
       }
 
-      // 4. Acción del precio reciente
-      const recent3 = list.slice(-3);
-      const greenCount = recent3.filter(c => c.close >= c.open).length;
-      if (greenCount === 3) {
-        bullScore += 14;
-        factors.push({ name: "3 velas alcistas seguidas", val: "+14% SUBE" });
-      } else if (greenCount === 0) {
-        bearScore += 14;
-        factors.push({ name: "3 velas bajistas seguidas", val: "+14% BAJA" });
-      }
+      patterns.forEach(p => {
+        if (p.side === "up") bullScore += p.score;
+        else bearScore += p.score;
+        factors.push({ name: p.name, val: p.tag });
+      });
 
-      const rawDiff = bullScore - bearScore;
-      let direction = "ESPERAR";
-      let prob = 50;
-      let summary = "Confluencia mixta; espera una confirmación más clara.";
-
-      if (rawDiff >= 12) {
-        direction = "SUBE (CALL)";
-        prob = Math.min(96, Math.max(55, Math.round(54 + rawDiff * 0.85)));
-        summary = "Lectura real con sesgo alcista según EMA, RSI y Bollinger.";
-      } else if (rawDiff <= -12) {
-        direction = "BAJA (PUT)";
-        prob = Math.min(96, Math.max(55, Math.round(54 + Math.abs(rawDiff) * 0.85)));
-        summary = "Lectura real con sesgo bajista según EMA, RSI y Bollinger.";
-      } else {
-        prob = Math.max(35, Math.min(54, 50 + Math.round(rawDiff * 0.3)));
-      }
+      const total = Math.max(1, bullScore + bearScore);
+      const isUp = bullScore >= bearScore;
+      const dominantScore = isUp ? bullScore : bearScore;
+      const prob = Math.min(99, Math.max(51, Math.round((dominantScore / total) * 100)));
+      const direction = isUp ? "SUBE (CALL)" : "BAJA (PUT)";
+      const summary = isUp
+        ? "Mayor peso de indicadores y patrones hacia SUBE."
+        : "Mayor peso de indicadores y patrones hacia BAJA.";
 
       return { direction, prob, summary, factors };
     }
@@ -573,26 +625,19 @@
       const fillEl = document.getElementById("meterFill");
       const factorsBox = document.getElementById("factorsBox");
 
-      banner.classList.remove("dir-call", "dir-put", "dir-wait");
-      if (analysis.direction.startsWith("SUBE")) {
-        banner.classList.add("dir-call");
-        fillEl.style.background = "var(--green)";
-      } else if (analysis.direction.startsWith("BAJA")) {
-        banner.classList.add("dir-put");
-        fillEl.style.background = "var(--red)";
-      } else {
-        banner.classList.add("dir-wait");
-        fillEl.style.background = "var(--amber)";
-      }
+      banner.classList.remove("dir-call", "dir-put");
+      const isUp = analysis.direction.startsWith("SUBE");
+      banner.classList.add(isUp ? "dir-call" : "dir-put");
+      fillEl.style.background = isUp ? "var(--green)" : "var(--red)";
 
       dirEl.textContent = analysis.direction;
       probEl.textContent = `${analysis.prob}%`;
       sumEl.textContent = analysis.summary;
       fillEl.style.width = `${analysis.prob}%`;
 
-      factorsBox.innerHTML = analysis.factors
-        .map(f => `<div class="factor-row"><span>${f.name}</span><strong>${f.val}</strong></div>`)
-        .join("");
+      factorsBox.innerHTML = analysis.factors.length
+        ? analysis.factors.map(f => `<div class="factor-row"><span>${f.name}</span><strong>${f.val}</strong></div>`).join("")
+        : `<div class="note">No se detectaron factores activos.</div>`;
     }
 
     function drawChart(list) {
@@ -670,7 +715,7 @@
       ctx.stroke();
     }
 
-    function updateUI() {
+    function updateChartOnly() {
       document.getElementById("activePairLabel").textContent = currentPair.symbol;
       document.getElementById("payoutLabel").textContent = `· Ref. Payout ${currentPair.payout}%`;
       if (candles.length) {
@@ -679,10 +724,27 @@
       }
       const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       document.getElementById("clockInfo").textContent = `Última lectura: ${now}`;
+      drawChart(candles);
+    }
 
+    function addToHistory(analysis) {
+      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      history.unshift({
+        pair: currentPair.symbol,
+        tf: tfSelect.value,
+        time: now,
+        direction: analysis.direction,
+        prob: analysis.prob
+      });
+      renderHistory();
+    }
+
+    function runManualAnalysis(saveRecord = true) {
       currentAnalysis = analyzeMarket(candles);
       renderSignal(currentAnalysis);
-      drawChart(candles);
+      if (saveRecord) {
+        addToHistory(currentAnalysis);
+      }
     }
 
     function cleanupConnections() {
@@ -696,7 +758,6 @@
       }
     }
 
-    // Stream real 24/7 para BTC/USD sin necesidad de API Key
     async function startCryptoLive() {
       cleanupConnections();
       setBadge("VIVO 24/7 (BINANCE)", true);
@@ -714,7 +775,7 @@
           low: parseFloat(k[3]),
           close: parseFloat(k[4])
         }));
-        updateUI();
+        updateChartOnly();
 
         binanceSocket = new WebSocket(`wss://stream.binance.com:9443/ws/btcusdt@kline_${tf}`);
         binanceSocket.onmessage = event => {
@@ -733,7 +794,7 @@
           } else if (candles.length) {
             candles[candles.length - 1] = candle;
           }
-          updateUI();
+          updateChartOnly();
         };
       } catch (err) {
         setBadge("ERROR DE RED", false);
@@ -741,7 +802,6 @@
       }
     }
 
-    // Lectura real de Forex via Twelve Data
     async function fetchForexCandles() {
       const key = apiKeyInput.value.trim();
       if (!key) {
@@ -773,7 +833,7 @@
 
         setBadge("FOREX REAL EN VIVO", true);
         feedNote.textContent = `Leyendo velas reales de ${currentPair.symbol} (${tfSelect.value}) desde Twelve Data.`;
-        updateUI();
+        updateChartOnly();
       } catch (err) {
         setBadge("ERROR CONEXIÓN", false);
         feedNote.textContent = "No se pudo consultar el servidor de Forex.";
@@ -802,17 +862,14 @@
       statsEl.textContent = `Total: ${history.length} · Sube: ${ups} · Baja: ${downs}`;
 
       if (!history.length) {
-        listEl.innerHTML = `<div class="note">Pulsa "Registrar señal" para guardar la lectura actual en tu sesión.</div>`;
+        listEl.innerHTML = `<div class="note">Al pulsar "Analizar mercado" o "Registrar señal" aparecerán aquí tus lecturas.</div>`;
         return;
       }
 
       listEl.innerHTML = history
         .map(item => {
-          const cls = item.direction.startsWith("SUBE")
-            ? "tag-up"
-            : item.direction.startsWith("BAJA")
-            ? "tag-down"
-            : "tag-wait";
+          const isUp = item.direction.startsWith("SUBE");
+          const cls = isUp ? "tag-up" : "tag-down";
           return `
             <div class="hist-item">
               <div>
@@ -830,6 +887,10 @@
       startFeed();
     });
 
+    btnAnalyzeMarket.addEventListener("click", () => {
+      runManualAnalysis(true);
+    });
+
     pairSelect.addEventListener("change", () => {
       currentPair = PAIRS[Number(pairSelect.value)];
       startFeed();
@@ -840,15 +901,10 @@
     btnManualRefresh.addEventListener("click", startFeed);
 
     btnRegister.addEventListener("click", () => {
-      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      history.unshift({
-        pair: currentPair.symbol,
-        tf: tfSelect.value,
-        time: now,
-        direction: currentAnalysis.direction,
-        prob: currentAnalysis.prob
-      });
-      renderHistory();
+      const analysisToSave = currentAnalysis || analyzeMarket(candles);
+      currentAnalysis = analysisToSave;
+      renderSignal(analysisToSave);
+      addToHistory(analysisToSave);
     });
 
     startFeed();
