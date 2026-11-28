@@ -263,7 +263,7 @@
       flex-direction: column;
       gap: 5px;
       font-size: 0.76rem;
-      max-height: 225px;
+      max-height: 240px;
       overflow-y: auto;
     }
 
@@ -483,7 +483,6 @@
       return { upper: mean + mult * std, middle: mean, lower: mean - mult * std, std };
     }
 
-    // 1. MACD (12, 26, 9)
     function calcMacd(closes) {
       if (closes.length < 26) return null;
       const e12 = ema(closes, 12);
@@ -491,40 +490,212 @@
       const macdLine = closes.map((_, i) => e12[i] - e26[i]);
       const signalLine = ema(macdLine, 9);
       const len = macdLine.length;
-      return {
-        macd: macdLine[len - 1],
-        signal: signalLine[len - 1],
-        prevMacd: macdLine[len - 2] ?? macdLine[len - 1],
-        prevSignal: signalLine[len - 2] ?? signalLine[len - 1]
-      };
+      return { macd: macdLine[len - 1], signal: signalLine[len - 1] };
     }
 
-    // 2. Estocástico %K / %D (14, 3)
     function calcStochastic(list, period = 14) {
       if (list.length < period) return null;
       const slice = list.slice(-period);
       const highest = Math.max(...slice.map(c => c.high));
       const lowest = Math.min(...slice.map(c => c.low));
       const range = Math.max(1e-9, highest - lowest);
-      const k = ((list[list.length - 1].close - lowest) / range) * 100;
-      return { k };
+      return { k: ((list[list.length - 1].close - lowest) / range) * 100 };
     }
 
-    // 3. ATR (14)
     function calcAtr(list, period = 14) {
       if (list.length < period + 1) return null;
       const trs = [];
       for (let i = list.length - period; i < list.length; i++) {
         const curr = list[i];
         const prevClose = list[i - 1].close;
-        const tr = Math.max(
-          curr.high - curr.low,
-          Math.abs(curr.high - prevClose),
-          Math.abs(curr.low - prevClose)
-        );
-        trs.push(tr);
+        trs.push(Math.max(curr.high - curr.low, Math.abs(curr.high - prevClose), Math.abs(curr.low - prevClose)));
       }
       return trs.reduce((a, b) => a + b, 0) / trs.length;
+    }
+
+    // --- 8 MODELOS CUANTITATIVOS Y ESTADÍSTICOS ---
+
+    // 1. Wavelet (descomposición multi-resolución Haar simplificada)
+    function calcWavelet(closes) {
+      if (closes.length < 8) return null;
+      const slice = closes.slice(-8);
+      const approx = [];
+      const detail = [];
+      for (let i = 0; i < slice.length; i += 2) {
+        approx.push((slice[i] + slice[i + 1]) / Math.SQRT2);
+        detail.push((slice[i] - slice[i + 1]) / Math.SQRT2);
+      }
+      const trendDiff = approx[approx.length - 1] - approx[0];
+      const noiseLast = detail[detail.length - 1];
+      const side = trendDiff >= 0 ? "up" : "down";
+      return {
+        side,
+        score: 14,
+        tag: side === "up" ? "+14% SUBE" : "+14% BAJA",
+        label: Math.abs(noiseLast) < Math.abs(trendDiff) * 0.5 ? "Wavelet base limpia" : "Wavelet multi-escala"
+      };
+    }
+
+    // 2. Filtro de Kalman (estado suavizado en espacio de estados 1D)
+    function calcKalman(closes) {
+      if (closes.length < 5) return null;
+      let x = closes[0];
+      let p = 1.0;
+      const q = 0.01; // ruido del proceso
+      const r = 0.1;  // ruido de medición
+      for (let i = 1; i < closes.length; i++) {
+        p = p + q;
+        const k = p / (p + r);
+        x = x + k * (closes[i] - x);
+        p = (1 - k) * p;
+      }
+      const last = closes[closes.length - 1];
+      const side = last >= x ? "up" : "down";
+      return {
+        side,
+        score: 13,
+        tag: side === "up" ? "+13% SUBE" : "+13% BAJA",
+        label: side === "up" ? "Kalman: precio sobre filtro" : "Kalman: precio bajo filtro"
+      };
+    }
+
+    // 3. PACF (autocorrelación parcial en rezagos 1 y 2)
+    function calcPacf(closes) {
+      if (closes.length < 10) return null;
+      const rets = [];
+      for (let i = 1; i < closes.length; i++) {
+        rets.push(closes[i] - closes[i - 1]);
+      }
+      const mean = rets.reduce((a, b) => a + b, 0) / rets.length;
+      const centered = rets.map(v => v - mean);
+      let num1 = 0, den = 0;
+      for (let i = 1; i < centered.length; i++) {
+        num1 += centered[i] * centered[i - 1];
+      }
+      for (let i = 0; i < centered.length; i++) {
+        den += centered[i] * centered[i];
+      }
+      const pacf1 = den > 0 ? num1 / den : 0;
+      const lastRet = centered[centered.length - 1];
+      const projected = pacf1 >= 0 ? lastRet : -lastRet;
+      const side = projected >= 0 ? "up" : "down";
+      return {
+        side,
+        score: 12,
+        tag: side === "up" ? "+12% SUBE" : "+12% BAJA",
+        label: `PACF lag-1 (${pacf1.toFixed(2)})`
+      };
+    }
+
+    // 4. GARCH(1,1) (varianza condicional)
+    function calcGarch(closes) {
+      if (closes.length < 12) return null;
+      const rets = [];
+      for (let i = 1; i < closes.length; i++) {
+        rets.push((closes[i] - closes[i - 1]) / Math.max(1e-9, closes[i - 1]));
+      }
+      const mean = rets.reduce((a, b) => a + b, 0) / rets.length;
+      const omega = 0.000002;
+      const alpha = 0.12;
+      const beta = 0.82;
+      let h2 = rets.reduce((acc, r) => acc + Math.pow(r - mean, 2), 0) / rets.length;
+      for (let i = 0; i < rets.length; i++) {
+        const eps2 = Math.pow(rets[i] - mean, 2);
+        h2 = omega + alpha * eps2 + beta * h2;
+      }
+      const lastRet = rets[rets.length - 1];
+      const side = lastRet >= 0 ? "up" : "down";
+      return {
+        side,
+        score: 13,
+        tag: side === "up" ? "+13% SUBE" : "+13% BAJA",
+        label: `GARCH(1,1) σ=${(Math.sqrt(h2) * 100).toFixed(2)}%`
+      };
+    }
+
+    // 5. CUSUM (puntos de cambio de régimen por sumas acumuladas)
+    function calcCusum(closes) {
+      if (closes.length < 10) return null;
+      const diffs = [];
+      for (let i = 1; i < closes.length; i++) {
+        diffs.push(closes[i] - closes[i - 1]);
+      }
+      const mean = diffs.reduce((a, b) => a + b, 0) / diffs.length;
+      const std = Math.max(1e-9, Math.sqrt(diffs.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / diffs.length));
+      let sPos = 0, sNeg = 0;
+      for (const d of diffs) {
+        const z = (d - mean) / std;
+        sPos = Math.max(0, sPos + z - 0.25);
+        sNeg = Math.max(0, sNeg - z - 0.25);
+      }
+      const side = sPos >= sNeg ? "up" : "down";
+      return {
+        side,
+        score: 12,
+        tag: side === "up" ? "+12% SUBE" : "+12% BAJA",
+        label: `CUSUM cambio (${Math.max(sPos, sNeg).toFixed(1)})`
+      };
+    }
+
+    // 6. MAD (desviación absoluta mediana / estimador robusto de ruido)
+    function calcMad(closes) {
+      if (closes.length < 8) return null;
+      const rets = [];
+      for (let i = 1; i < closes.length; i++) {
+        rets.push(closes[i] - closes[i - 1]);
+      }
+      const sorted = rets.slice().sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      const med = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+      const absDevs = rets.map(r => Math.abs(r - med)).sort((a, b) => a - b);
+      const mad = absDevs.length % 2 ? absDevs[mid] : (absDevs[mid - 1] + absDevs[mid]) / 2;
+      const lastDiff = rets[rets.length - 1];
+      const robustRatio = mad > 0 ? lastDiff / (1.4826 * mad) : lastDiff;
+      const side = robustRatio >= 0 ? "up" : "down";
+      return {
+        side,
+        score: 11,
+        tag: side === "up" ? "+11% SUBE" : "+11% BAJA",
+        label: "MAD ruido robusto"
+      };
+    }
+
+    // 7. EWMA (ponderación exponencial de volatilidad y retorno reciente)
+    function calcEwma(closes) {
+      if (closes.length < 8) return null;
+      const lambda = 0.94;
+      let ewmaVar = 0;
+      let ewmaRet = 0;
+      for (let i = 1; i < closes.length; i++) {
+        const r = closes[i] - closes[i - 1];
+        ewmaRet = lambda * ewmaRet + (1 - lambda) * r;
+        ewmaVar = lambda * ewmaVar + (1 - lambda) * (r * r);
+      }
+      const side = ewmaRet >= 0 ? "up" : "down";
+      return {
+        side,
+        score: 12,
+        tag: side === "up" ? "+12% SUBE" : "+12% BAJA",
+        label: `EWMA volatilidad (σ=${Math.sqrt(ewmaVar).toFixed(5)})`
+      };
+    }
+
+    // 8. MTF (coherencia multiescala entre ventanas cortas y amplias)
+    function calcMtf(closes) {
+      if (closes.length < 30) return null;
+      const shortMom = closes[closes.length - 1] - closes[closes.length - 6];
+      const midMom = closes[closes.length - 1] - closes[closes.length - 16];
+      const longMom = closes[closes.length - 1] - closes[closes.length - 30];
+      const votes = [shortMom >= 0 ? 1 : -1, midMom >= 0 ? 1 : -1, longMom >= 0 ? 1 : -1];
+      const sum = votes.reduce((a, b) => a + b, 0);
+      const side = sum >= 0 ? "up" : "down";
+      const coherent = Math.abs(sum) === 3;
+      return {
+        side,
+        score: coherent ? 15 : 10,
+        tag: side === "up" ? `+${coherent ? 15 : 10}% SUBE` : `+${coherent ? 15 : 10}% BAJA`,
+        label: coherent ? "MTF coherencia 3/3 escalas" : "MTF alineación parcial"
+      };
     }
 
     function detectPatternsAndTools(list) {
@@ -544,14 +715,13 @@
       const upperWick = curr.high - Math.max(curr.open, curr.close);
       const lowerWick = Math.min(curr.open, curr.close) - curr.low;
 
-      // Envolvente base
+      // Patrones base
       if (!prevBull && currBull && curr.open <= prev.close && curr.close >= prev.open && currBody > prevBody * 0.9) {
         items.push({ name: "Envolvente alcista", score: 15, side: "up", tag: "+15% SUBE" });
       } else if (prevBull && !currBull && curr.open >= prev.close && curr.close <= prev.open && currBody > prevBody * 0.9) {
         items.push({ name: "Envolvente bajista", score: 15, side: "down", tag: "+15% BAJA" });
       }
 
-      // Rechazo de mechas base
       if (lowerWick > currBody * 1.8 && lowerWick > totalRange * 0.45) {
         items.push({ name: "Rechazo mecha inferior", score: 12, side: "up", tag: "+12% SUBE" });
       }
@@ -559,7 +729,6 @@
         items.push({ name: "Rechazo mecha superior", score: 12, side: "down", tag: "+12% BAJA" });
       }
 
-      // Racha 3 velas base
       if (list.length >= 3) {
         const last3 = list.slice(-3);
         const greens = last3.filter(c => c.close >= c.open).length;
@@ -567,127 +736,102 @@
         else if (greens === 0) items.push({ name: "3 velas bajistas seguidas", score: 12, side: "down", tag: "+12% BAJA" });
       }
 
-      // --- 16 HERRAMIENTAS / PATRONES ADICIONALES ---
-
-      // 1. MACD (12, 26, 9)
+      // Herramientas técnicas y patrones añadidos
       const macdData = calcMacd(closes);
       if (macdData) {
-        if (macdData.macd >= macdData.signal) {
-          items.push({ name: "MACD sobre señal", score: 14, side: "up", tag: "+14% SUBE" });
-        } else {
-          items.push({ name: "MACD bajo señal", score: 14, side: "down", tag: "+14% BAJA" });
-        }
+        items.push(
+          macdData.macd >= macdData.signal
+            ? { name: "MACD sobre señal", score: 14, side: "up", tag: "+14% SUBE" }
+            : { name: "MACD bajo señal", score: 14, side: "down", tag: "+14% BAJA" }
+        );
       }
 
-      // 2. Estocástico %K (14)
       const stoch = calcStochastic(list, 14);
       if (stoch) {
-        if (stoch.k < 20) {
-          items.push({ name: `Estocástico sobreventa (${stoch.k.toFixed(0)})`, score: 13, side: "up", tag: "+13% SUBE" });
-        } else if (stoch.k > 80) {
-          items.push({ name: `Estocástico sobrecompra (${stoch.k.toFixed(0)})`, score: 13, side: "down", tag: "+13% BAJA" });
-        }
+        if (stoch.k < 20) items.push({ name: `Estocástico sobreventa (${stoch.k.toFixed(0)})`, score: 13, side: "up", tag: "+13% SUBE" });
+        else if (stoch.k > 80) items.push({ name: `Estocástico sobrecompra (${stoch.k.toFixed(0)})`, score: 13, side: "down", tag: "+13% BAJA" });
       }
 
-      // 3. ATR (14) de volatilidad
       const atr = calcAtr(list, 14);
       if (atr) {
         const highVol = totalRange >= atr * 1.25;
         items.push({
-          name: highVol ? "ATR expansión de volatilidad" : "ATR volatilidad contenida",
+          name: highVol ? "ATR expansión volatilidad" : "ATR volatilidad contenida",
           score: 10,
           side: currBull ? "up" : "down",
           tag: currBull ? "+10% SUBE" : "+10% BAJA"
         });
       }
 
-      // 4. Ruptura Canal Donchian (20 velas)
       if (list.length >= 21) {
         const prev20 = list.slice(-21, -1);
         const max20 = Math.max(...prev20.map(c => c.high));
         const min20 = Math.min(...prev20.map(c => c.low));
-        if (curr.close > max20) {
-          items.push({ name: "Ruptura máxima Donchian (20)", score: 14, side: "up", tag: "+14% SUBE" });
-        } else if (curr.close < min20) {
-          items.push({ name: "Ruptura mínima Donchian (20)", score: 14, side: "down", tag: "+14% BAJA" });
-        }
+        if (curr.close > max20) items.push({ name: "Ruptura máxima Donchian (20)", score: 14, side: "up", tag: "+14% SUBE" });
+        else if (curr.close < min20) items.push({ name: "Ruptura mínima Donchian (20)", score: 14, side: "down", tag: "+14% BAJA" });
       }
 
-      // 5. Soporte / Resistencia intradía (10 velas)
       if (list.length >= 11) {
         const prev10 = list.slice(-11, -1);
         const res10 = Math.max(...prev10.map(c => c.high));
         const sup10 = Math.min(...prev10.map(c => c.low));
-        const distRes = Math.abs(res10 - curr.close);
-        const distSup = Math.abs(curr.close - sup10);
-        if (distSup <= distRes) {
+        if (Math.abs(curr.close - sup10) <= Math.abs(res10 - curr.close)) {
           items.push({ name: "Cerca de soporte intradía", score: 13, side: "up", tag: "+13% SUBE" });
         } else {
           items.push({ name: "Cerca de resistencia intradía", score: 13, side: "down", tag: "+13% BAJA" });
         }
       }
 
-      // 6. Pendiente EMA 21
       const ema21Series = ema(closes, Math.min(21, closes.length));
       if (ema21Series.length >= 4) {
         const slope = ema21Series[ema21Series.length - 1] - ema21Series[ema21Series.length - 4];
-        if (slope >= 0) {
-          items.push({ name: "Pendiente EMA 21 ascendente", score: 11, side: "up", tag: "+11% SUBE" });
-        } else {
-          items.push({ name: "Pendiente EMA 21 descendente", score: 11, side: "down", tag: "+11% BAJA" });
-        }
+        items.push(
+          slope >= 0
+            ? { name: "Pendiente EMA 21 ascendente", score: 11, side: "up", tag: "+11% SUBE" }
+            : { name: "Pendiente EMA 21 descendente", score: 11, side: "down", tag: "+11% BAJA" }
+        );
       }
 
-      // 7. Filtro EMA 50
       if (closes.length >= 25) {
         const ema50Series = ema(closes, Math.min(50, closes.length));
         const e50 = ema50Series[ema50Series.length - 1];
-        if (curr.close >= e50) {
-          items.push({ name: "Precio sobre EMA 50", score: 12, side: "up", tag: "+12% SUBE" });
-        } else {
-          items.push({ name: "Precio bajo EMA 50", score: 12, side: "down", tag: "+12% BAJA" });
-        }
+        items.push(
+          curr.close >= e50
+            ? { name: "Precio sobre EMA 50", score: 12, side: "up", tag: "+12% SUBE" }
+            : { name: "Precio bajo EMA 50", score: 12, side: "down", tag: "+12% BAJA" }
+        );
       }
 
-      // 8. Bollinger Squeeze / expansión
       const bb = closes.length >= 20 ? bollinger(closes, 20, 2) : null;
       if (bb) {
-        const bandWidth = bb.upper - bb.lower;
-        const isWide = bandWidth > curr.close * 0.002;
+        const isWide = (bb.upper - bb.lower) > curr.close * 0.002;
+        const aboveMid = curr.close >= bb.middle;
         items.push({
-          name: isWide ? "Bollinger expansión activa" : "Bollinger compresión (Squeeze)",
+          name: isWide ? "Bollinger expansión activa" : "Bollinger Squeeze",
           score: 10,
-          side: curr.close >= bb.middle ? "up" : "down",
-          tag: curr.close >= bb.middle ? "+10% SUBE" : "+10% BAJA"
+          side: aboveMid ? "up" : "down",
+          tag: aboveMid ? "+10% SUBE" : "+10% BAJA"
         });
       }
 
-      // 9. Patrón Doji
       if (currBody <= totalRange * 0.12 && totalRange > 0) {
         items.push({
-          name: "Patrón Doji (indecisión)",
+          name: "Patrón Doji",
           score: 8,
           side: currBull ? "up" : "down",
           tag: currBull ? "+8% SUBE" : "+8% BAJA"
         });
       }
 
-      // 10. Patrón Martillo (Hammer)
       if (lowerWick >= currBody * 2 && upperWick <= currBody * 0.6 && curr.close <= prev.close) {
         items.push({ name: "Patrón Martillo", score: 14, side: "up", tag: "+14% SUBE" });
       }
-
-      // 11. Patrón Martillo invertido
       if (upperWick >= currBody * 2 && lowerWick <= currBody * 0.6 && curr.close <= prev.close) {
         items.push({ name: "Patrón Martillo invertido", score: 11, side: "up", tag: "+11% SUBE" });
       }
-
-      // 12. Patrón Estrella fugaz (Shooting Star)
       if (upperWick >= currBody * 2 && lowerWick <= currBody * 0.6 && curr.close >= prev2.close) {
         items.push({ name: "Patrón Estrella fugaz", score: 14, side: "down", tag: "+14% BAJA" });
       }
-
-      // 13. Patrón Marubozu (cuerpo lleno >= 75% del rango)
       if (currBody >= totalRange * 0.75) {
         items.push({
           name: currBull ? "Patrón Marubozu alcista" : "Patrón Marubozu bajista",
@@ -696,8 +840,6 @@
           tag: currBull ? "+13% SUBE" : "+13% BAJA"
         });
       }
-
-      // 14. Patrón Harami alcista / bajista
       if (
         prevBody > currBody * 1.6 &&
         Math.max(curr.open, curr.close) <= Math.max(prev.open, prev.close) &&
@@ -710,28 +852,44 @@
           tag: currBull ? "+11% SUBE" : "+11% BAJA"
         });
       }
-
-      // 15. Patrón 3 cierres direccionales sucesivos
       if (list.length >= 4) {
         const c3 = list.slice(-3);
-        const upCloses = c3[0].close < c3[1].close && c3[1].close < c3[2].close;
-        const downCloses = c3[0].close > c3[1].close && c3[1].close > c3[2].close;
-        if (upCloses) items.push({ name: "Patrón: 3 cierres al alza", score: 14, side: "up", tag: "+14% SUBE" });
-        else if (downCloses) items.push({ name: "Patrón: 3 cierres a la baja", score: 14, side: "down", tag: "+14% BAJA" });
+        if (c3[0].close < c3[1].close && c3[1].close < c3[2].close) {
+          items.push({ name: "Patrón: 3 cierres al alza", score: 14, side: "up", tag: "+14% SUBE" });
+        } else if (c3[0].close > c3[1].close && c3[1].close > c3[2].close) {
+          items.push({ name: "Patrón: 3 cierres a la baja", score: 14, side: "down", tag: "+14% BAJA" });
+        }
       }
 
-      // 16. Nivel psicológico / decimal redondo
       const stepUnit = Math.pow(10, -Math.max(1, currentPair.decimals - 2));
       const nearestRound = Math.round(curr.close / stepUnit) * stepUnit;
-      const distRound = Math.abs(curr.close - nearestRound);
-      if (distRound <= stepUnit * 0.25) {
+      if (Math.abs(curr.close - nearestRound) <= stepUnit * 0.25) {
+        const upRound = curr.close >= nearestRound;
         items.push({
           name: "Reacción en nivel redondo",
           score: 9,
-          side: curr.close >= nearestRound ? "up" : "down",
-          tag: curr.close >= nearestRound ? "+9% SUBE" : "+9% BAJA"
+          side: upRound ? "up" : "down",
+          tag: upRound ? "+9% SUBE" : "+9% BAJA"
         });
       }
+
+      // --- ACOPLAMIENTO DE LOS 8 MODELOS CUANTITATIVOS ---
+      const quantFns = [
+        calcWavelet(closes),
+        calcKalman(closes),
+        calcPacf(closes),
+        calcGarch(closes),
+        calcCusum(closes),
+        calcMad(closes),
+        calcEwma(closes),
+        calcMtf(closes)
+      ];
+
+      quantFns.forEach(q => {
+        if (q) {
+          items.push({ name: q.label, score: q.score, side: q.side, tag: q.tag });
+        }
+      });
 
       return items;
     }
