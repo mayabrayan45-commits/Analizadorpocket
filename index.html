@@ -118,7 +118,7 @@ const PAIRS=[
 ["BTC/USD","cryBTCUSD",85,2],["Volatility 50 (24/7)","R_50",90,4],["Volatility 100 (24/7)","R_100",90,2]
 ].map(p=>({name:p[0],sym:p[1],pay:p[2],dec:p[3]}));
 const TFS={"1min":60,"5min":300,"15min":900};
-const ENDPOINTS=["wss://api.derivws.com/trading/v1/options/ws/public","wss://ws.derivws.com/websockets/v3?app_id=1089"];
+const ENDPOINTS=["wss://api.derivws.com/trading/v1/options/ws/public","wss://ws.derivws.com/websockets/v3?app_id=1089","wss://ws.binaryws.com/websockets/v3?app_id=1089"];
 const IND=[["ema","EMA 9 vs EMA 21"],["e50","Precio vs EMA 50"],["macd","MACD vs señal"],["rsi","RSI"],["sto","Estocástico"],["bol","Bollinger"],["pat","Patrón de velas"]];
 const $=id=>document.getElementById(id);
 const cv=$("cv"),ctx=cv.getContext("2d");
@@ -287,4 +287,85 @@ function renderLog(){
   $("kBe").textContent=(100/(100+avgPay)*100).toFixed(1)+"%";
   $("hist").innerHTML=log.length?log.slice(0,30).map(o=>{
     const r=o.res==="win"?'<span class="u">Ganada</span>':o.res==="loss"?'<span class="d">Perdida</span>':o.res==="empate"?'<span class="n">Empate</span>':'<span class="n">En curso</span>';
-    return `<div class="it"><span>
+    return `<div class="it"><span><b>${o.name||o.pair}</b> ${o.dir>0?'<span class="u">SUBE</span>':'<span class="d">BAJA</span>'} <span class="mu">${o.tf} · fuerza ${o.str}% · ${new Date(o.t).toLocaleTimeString()} · ${o.entry.toFixed(o.dec)}</span></span>${r}</div>`}).join(""):'<div class="mu">Cada señal registrada se evalúa sola al cumplirse su temporalidad.</div>';
+}
+
+/* ---------- Conexión a Deriv (con límite de espera y respaldo) ---------- */
+const badge=(t,ok=true)=>{$("badge").textContent=t;$("badge").classList.toggle("bad",!ok)};
+const toC=c=>({t:+c.epoch,open:+c.open,high:+c.high,low:+c.low,close:+c.close});
+function send(o){
+  return new Promise((res,rej)=>{
+    if(!ws||ws.readyState!==1)return rej(new Error("sin conexión"));
+    const id=++reqId;o.req_id=id;pend[id]=res;ws.send(JSON.stringify(o));
+    setTimeout(()=>{if(pend[id]){delete pend[id];rej(new Error("Deriv no respondió a tiempo"))}},12000);
+  });
+}
+function connect(url){
+  return new Promise((resolve,reject)=>{
+    const my=gen;let opened=false,done=false;
+    let w;
+    try{w=new WebSocket(url)}catch(e){return reject(new Error("el navegador bloqueó la conexión"))}
+    ws=w;
+    const fail=msg=>{if(done)return;done=true;clearTimeout(tm);try{w.close()}catch(e){};reject(new Error(msg))};
+    const tm=setTimeout(()=>fail("tiempo agotado"),7000);
+    w.onopen=()=>{if(done)return;opened=true;done=true;clearTimeout(tm);resolve()};
+    w.onerror=()=>fail("conexión rechazada");
+    w.onclose=()=>{if(!opened)fail("conexión cerrada");else if(my===gen)badge("DESCONECTADO",false)};
+    w.onmessage=e=>{
+      if(my!==gen)return;
+      const m=JSON.parse(e.data);
+      if(m.req_id&&pend[m.req_id]){const f=pend[m.req_id];delete pend[m.req_id];f(m)}
+      if(m.msg_type==="ohlc"&&m.ohlc&&candles.length){
+        const o=m.ohlc,c={t:+o.open_time,open:+o.open,high:+o.high,low:+o.low,close:+o.close},last=candles[candles.length-1];
+        if(c.t===last.t)candles[candles.length-1]=c;
+        else if(c.t>last.t){candles.push(c);if(candles.length>520)candles.shift();learnIfNew()}
+        render();
+      }
+    };
+  });
+}
+async function loadHistory(subscribe){
+  const req={ticks_history:pair.sym,style:"candles",granularity:TFS[$("tf").value],count:500,end:"latest",adjust_start_time:1};
+  if(subscribe)req.subscribe=1;
+  const m=await send(req);
+  if(m.error)throw new Error(m.error.message||"Deriv devolvió un error");
+  if(!m.candles||!m.candles.length)throw new Error("Sin velas para este par (¿mercado cerrado?)");
+  candles=m.candles.map(toC);render();badge("DERIV EN VIVO");
+  $("feed").textContent="Velas de "+pair.name+" desde Deriv · "+new Date().toLocaleTimeString();
+}
+function stop(){gen++;pend={};if(ws){try{ws.close()}catch(e){}ws=null}}
+async function start(){
+  stop();const my=gen;candles=[];reading=null;firstRead=true;render();renderLearn();badge("CONECTANDO",false);
+  $("sigDir").textContent="SIN LECTURA";$("sigTxt").textContent="Cargando datos…";$("sigBar").style.width="0";$("sig").className="sig";$("parts").innerHTML="";
+  let ok=false,errs=[];
+  for(let i=0;i<ENDPOINTS.length;i++){
+    $("feed").textContent="Conectando con Deriv, servidor "+(i+1)+" de "+ENDPOINTS.length+"…";
+    try{await connect(ENDPOINTS[i]);ok=true;break}catch(e){errs.push("servidor "+(i+1)+": "+e.message)}
+    if(my!==gen)return;
+  }
+  if(my!==gen)return;
+  if(!ok){badge("ERROR DE RED",false);$("feed").textContent="No se pudo conectar. "+errs.join(" · ")+". Ábrelo en Chrome o Safari, no en una vista previa.";return}
+  try{
+    await loadHistory(true);
+    if(my!==gen)return;
+    learnIfNew();
+    if(firstRead){firstRead=false;analyze()}
+  }catch(e){badge("AVISO",false);$("feed").textContent=e.message}
+}
+
+/* ---------- Eventos ---------- */
+$("pair").onchange=()=>{pair=PAIRS[+$("pair").value];start()};
+$("tf").onchange=start;
+$("btnReload").onclick=start;$("btnBt").onclick=backtest;$("btnReg").onclick=register;$("btnRead").onclick=readNow;
+$("btnClear").onclick=()=>{log=[];save();renderLog()};
+$("btnReset").onclick=()=>{stats={};lastLearn={};saveStats();learnIfNew();renderLearn()};
+setInterval(()=>{
+  const s=TFS[$("tf").value],left=s-Math.floor(Date.now()/1000)%s;
+  $("cd").textContent="Cierre de vela en "+String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
+  resolve();
+},1000);
+window.addEventListener("resize",draw);
+renderLog();renderLearn();start();
+</script>
+</body>
+</html>
