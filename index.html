@@ -19,13 +19,14 @@ h2{margin:0 0 8px;font-size:.9rem;font-weight:700}
 .badge{font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--up);color:var(--up);margin-left:6px}
 .badge.bad{border-color:var(--dn);color:var(--dn)}
 .grid4{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.grid3{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px;margin-top:10px}
-@media(max-width:640px){.grid4{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:1fr 1fr}.grid3 .main{grid-column:1/-1}}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+@media(max-width:640px){.grid4{grid-template-columns:1fr 1fr}}
 label{display:block;font-size:.7rem;color:var(--mu);margin-bottom:3px}
 select,input,button{width:100%;border:1px solid var(--bd);border-radius:9px;background:var(--p2);color:var(--tx);padding:9px 10px;font:600 .83rem inherit;font-family:inherit}
 input{font-weight:400}
-button{cursor:pointer}button:active{transform:scale(.98)}
+button{cursor:pointer}button:active{transform:scale(.98)}button:disabled{opacity:.6}
 .pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.big{margin-top:10px;padding:13px;font-size:.95rem}
 .ghost{background:transparent}
 .main-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}
 @media(max-width:780px){.main-grid{grid-template-columns:1fr}}
@@ -60,10 +61,11 @@ th{color:var(--mu);font-weight:600}
   <div class="grid4">
     <div><label for="pair">Par</label><select id="pair"></select></div>
     <div><label for="tf">Temporalidad</label><select id="tf"><option value="1min">1 minuto</option><option value="5min">5 minutos</option><option value="15min">15 minutos</option></select></div>
-    <div><label for="refresh">Lectura Forex</label><select id="refresh"><option value="8000">Cada 8 s</option><option value="15000">Cada 15 s</option><option value="30000">Cada 30 s</option></select></div>
+    <div><label for="refresh">Actualizar gráfico</label><select id="refresh"><option value="15000">Cada 15 s</option><option value="30000">Cada 30 s</option><option value="60000">Cada 60 s</option></select></div>
   </div>
+  <button class="pri big" id="btnRead">📊 Leer gráfico ahora</button>
   <div class="grid3">
-    <button class="pri main" id="btnReg">Registrar señal</button>
+    <button id="btnReg">Registrar señal</button>
     <button id="btnBt">Backtest</button>
     <button id="btnReload">Recargar</button>
   </div>
@@ -81,8 +83,8 @@ th{color:var(--mu);font-weight:600}
   </div>
   <div class="card">
     <div class="sig" id="sig">
-      <div class="d" id="sigDir">CARGANDO</div>
-      <div class="mu" id="sigTxt">Esperando velas suficientes.</div>
+      <div class="d" id="sigDir">SIN LECTURA</div>
+      <div class="mu" id="sigTxt">Pulsa “Leer gráfico ahora”.</div>
       <div class="bar"><i id="sigBar"></i></div>
     </div>
     <div class="list" id="parts"></div>
@@ -90,8 +92,14 @@ th{color:var(--mu);font-weight:600}
 </div>
 
 <div class="card">
-  <h2>Backtest sobre velas históricas</h2>
-  <div id="btOut" class="mu">Pulsa “Backtest” para medir cuánto habría acertado esta estrategia en las últimas ~500 velas de este par y temporalidad.</div>
+  <div class="row"><h2 style="margin:0">Aprendizaje automático</h2><button class="ghost" id="btnReset" style="width:auto;padding:5px 10px;font-size:.72rem">Reiniciar</button></div>
+  <div class="mu" style="margin:4px 0 8px">Se actualiza solo con cada vela cerrada y con cada operación registrada. Los indicadores que aciertan más pesan más en la señal (por par y temporalidad).</div>
+  <div id="learnOut"></div>
+</div>
+
+<div class="card">
+  <h2>Backtest fuera de muestra</h2>
+  <div id="btOut" class="mu">Pulsa “Backtest”. Aprende con el 60% más antiguo de las velas y se prueba con el 40% más reciente, que el bot no vio al aprender.</div>
 </div>
 
 <div class="card">
@@ -117,12 +125,16 @@ const PAIRS=[
 ["AUD/CAD",89,5,"f"],["USD/CHF",88,5,"f"],["NZD/USD",89,5,"f"],["XAU/USD",92,2,"f"],["BTC/USD",85,2,"c"]
 ].map(p=>({sym:p[0],pay:p[1],dec:p[2],type:p[3]}));
 const TFS={"1min":["1m",60],"5min":["5m",300],"15min":["15m",900]};
+const IND=[["ema","EMA 9 vs EMA 21"],["e50","Precio vs EMA 50"],["macd","MACD vs señal"],["rsi","RSI"],["sto","Estocástico"],["bol","Bollinger"],["pat","Patrón de velas"]];
 const $=id=>document.getElementById(id);
 const cv=$("cv"),ctx=cv.getContext("2d");
-let pair=PAIRS[0],candles=[],timer=null,ws=null,log=[];
+let pair=PAIRS[0],candles=[],timer=null,ws=null,log=[],stats={},reading=null,readN=0,firstRead=true,lastLearn={};
 try{log=JSON.parse(localStorage.getItem("fx_log")||"[]")}catch(e){}
+try{stats=JSON.parse(localStorage.getItem("fx_stats")||"{}")}catch(e){}
 try{$("key").value=localStorage.getItem("td_key")||""}catch(e){}
 PAIRS.forEach((p,i)=>{const o=document.createElement("option");o.value=i;o.textContent=p.sym+" ("+p.pay+"%)";$("pair").appendChild(o)});
+const keyOf=(p,tf)=>p+"|"+tf, curKey=()=>keyOf(pair.sym,$("tf").value);
+const saveStats=()=>{try{localStorage.setItem("fx_stats",JSON.stringify(stats))}catch(e){}};
 
 /* ---------- Indicadores ---------- */
 const ema=(v,n)=>{const k=2/(n+1),o=[v[0]];for(let i=1;i<v.length;i++)o.push(v[i]*k+o[i-1]*(1-k));return o};
@@ -130,9 +142,8 @@ function rsi(c,n=14){let g=0,l=0;for(let i=c.length-n;i<c.length;i++){const d=c[
 function boll(c,n=20){const s=c.slice(-n),m=s.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(s.reduce((a,b)=>a+(b-m)**2,0)/n);return{u:m+2*sd,m,l:m-2*sd}}
 function macd(c){const a=ema(c,12),b=ema(c,26),m=c.map((_,i)=>a[i]-b[i]),s=ema(m,9),n=c.length-1;return m[n]-s[n]}
 function stoch(L,n=14){const s=L.slice(-n),hi=Math.max(...s.map(x=>x.high)),lo=Math.min(...s.map(x=>x.low));return(L[L.length-1].close-lo)/Math.max(1e-9,hi-lo)*100}
+const sg=x=>x>0?1:x<0?-1:0;
 
-/* ---------- Estrategia: 3 grupos sin votos repetidos ---------- */
-const sg=x=>x>0?1:x<0?-1:0, avg=a=>a.reduce((s,x)=>s+x[1],0)/a.length;
 function candlePatterns(p,c){
   const out=[],body=Math.abs(c.close-c.open),pb=Math.abs(p.close-p.open),rng=Math.max(1e-9,c.high-c.low);
   const uw=c.high-Math.max(c.open,c.close),lw=Math.min(c.open,c.close)-c.low,pBull=p.close>=p.open,cBull=c.close>=c.open;
@@ -144,27 +155,86 @@ function candlePatterns(p,c){
   if(uw>body*1.8&&uw>rng*.45&&!out.length)out.push(["Rechazo en mecha superior",-.6]);
   return out;
 }
-function evaluate(list){
+
+/* Voto de cada indicador (-1, 0, 1) sobre una lista de velas */
+function votes(list){
   if(list.length<60)return null;
   const L=list.slice(-120),c=L.map(x=>x.close),n=c.length-1,last=L[n];
   const e9=ema(c,9),e21=ema(c,21),e50=ema(c,50),r=rsi(c),st=stoch(L),bb=boll(c);
-  const trend=[["EMA 9 vs EMA 21",sg(e9[n]-e21[n])],["Precio vs EMA 50",sg(last.close-e50[n])],["MACD vs señal",sg(macd(c))]];
-  const rev=[["RSI "+r.toFixed(0),r<30?1:r>70?-1:0],["Estocástico "+st.toFixed(0),st<20?1:st>80?-1:0],["Bollinger",last.close<=bb.l?1:last.close>=bb.u?-1:0]];
-  const pat=candlePatterns(L[n-1],last);
-  const T=avg(trend),R=avg(rev),P=Math.max(-1,Math.min(1,pat.reduce((s,x)=>s+x[1],0)));
-  return{score:2*T+1.5*R+1.5*P,items:[["Tendencia",trend],["Reversión",rev],["Velas",pat.length?pat:[["Sin patrón claro",0]]]]};
+  const pat=candlePatterns(L[n-1],last),P=Math.max(-1,Math.min(1,pat.reduce((s,x)=>s+x[1],0)));
+  return{
+    v:{ema:sg(e9[n]-e21[n]),e50:sg(last.close-e50[n]),macd:sg(macd(c)),
+       rsi:r<30?1:r>70?-1:0,sto:st<20?1:st>80?-1:0,bol:last.close<=bb.l?1:last.close>=bb.u?-1:0,pat:P},
+    note:{rsi:r.toFixed(0),sto:st.toFixed(0),pat:pat.map(x=>x[0]).join(", ")||"sin patrón"}
+  };
 }
-const dirOf=s=>s>=0?1:-1;
-const strOf=s=>Math.min(100,Math.round(Math.abs(s)/5*100));
 
-/* ---------- Backtest por fuerza de señal ---------- */
+/* ---------- Aprendizaje: pesos según acierto histórico + real ---------- */
+function accOf(k,id){
+  const x=(stats[k]||{})[id]||{},t=(x.ht||0)+(x.rt||0),w=(x.hw||0)+(x.rw||0);
+  return{acc:(w+5)/(t+10),n:t,real:x.rt||0};
+}
+const weightOf=(k,id)=>Math.max(.05,1+(accOf(k,id).acc-.5)*8);
+function score(v,k){let s=0,t=0;IND.forEach(([id])=>{const w=weightOf(k,id);s+=w*v[id];t+=w});return s/t}
+const dirOf=s=>s>=0?1:-1;
+const strOf=s=>Math.min(100,Math.round(Math.abs(s)*200));
+
+/* Reaprende con la parte más antigua de las velas cerradas (60%) */
+function learn(){
+  const list=candles.slice(0,-1);if(list.length<150)return;
+  const k=curKey(),split=Math.floor(list.length*.6),S=stats[k]=stats[k]||{};
+  IND.forEach(([id])=>{S[id]=S[id]||{};S[id].hw=0;S[id].ht=0});
+  for(let i=60;i<split;i++){
+    const ev=votes(list.slice(0,i+1));if(!ev)continue;
+    const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;
+    IND.forEach(([id])=>{const v=ev.v[id];if(!v)return;S[id].ht++;if(sg(v)===o)S[id].hw++});
+  }
+  saveStats();
+}
+function learnIfNew(){
+  if(candles.length<3)return;
+  const k=curKey(),t=candles[candles.length-2].t;
+  if(lastLearn[k]===t)return;
+  lastLearn[k]=t;learn();renderLearn();
+}
+function renderLearn(){
+  const k=curKey();
+  $("learnOut").innerHTML=`<table><tr><th>Indicador</th><th>Acierto</th><th>Peso</th><th>Muestras</th></tr>`+
+  IND.map(([id,nm])=>{const a=accOf(k,id),w=weightOf(k,id);
+    return `<tr><td>${nm}</td><td class="${a.acc>.52?"u":a.acc<.48?"d":"n"}">${(a.acc*100).toFixed(1)}%</td><td>${w.toFixed(2)}</td><td>${a.n} <span class="mu">(${a.real} reales)</span></td></tr>`}).join("")+`</table>`;
+}
+
+/* ---------- Lectura manual: siempre recalcula con datos nuevos ---------- */
+function analyze(){
+  const ev=votes(candles);
+  if(!ev){reading=null;$("sigDir").textContent="SIN DATOS";$("sigTxt").textContent="Aún no hay suficientes velas (se necesitan 60+). Revisa la API Key o recarga.";$("sigBar").style.width="0";$("sig").className="sig";$("parts").innerHTML="";return}
+  const k=curKey(),s=score(ev.v,k),d=dirOf(s),str=strOf(s),price=candles[candles.length-1].close;
+  reading={dir:d,score:s,str,v:ev.v,price,n:++readN};
+  $("sig").className="sig "+(d>0?"up":"dn");
+  $("sigDir").textContent=d>0?"SUBE (CALL)":"BAJA (PUT)";
+  $("sigTxt").textContent=`Lectura #${readN} · ${new Date().toLocaleTimeString()} · precio ${price.toFixed(pair.dec)} · fuerza ${str}% (${str<20?"débil":str<40?"media":"fuerte"})`;
+  $("sigBar").style.width=Math.max(4,str)+"%";
+  $("parts").innerHTML=IND.map(([id,nm])=>{
+    const v=ev.v[id],a=accOf(k,id),extra=ev.note[id]?" "+ev.note[id]:"";
+    return `<div class="it"><span>${nm}${extra}<br><span class="mu">peso ${weightOf(k,id).toFixed(2)} · acierto ${(a.acc*100).toFixed(0)}%</span></span><span class="${v>0?"u":v<0?"d":"n"}">${v>0?"SUBE":v<0?"BAJA":"Neutral"}</span></div>`}).join("");
+}
+async function readNow(){
+  const b=$("btnRead");b.disabled=true;b.textContent="Leyendo datos nuevos…";
+  try{
+    if(pair.type==="c")await fetchKlines();else await loadForex(true);
+    learnIfNew();analyze();
+  }finally{b.disabled=false;b.textContent="📊 Leer gráfico ahora"}
+}
+
+/* ---------- Backtest fuera de muestra ---------- */
 function backtest(){
   const list=candles.slice(0,-1);
-  if(list.length<120){$("btOut").textContent="Aún no hay suficientes velas. Espera a que cargue el gráfico.";return}
-  const sc=[];
-  for(let i=60;i<list.length-1;i++){
-    const ev=evaluate(list.slice(0,i+1));if(!ev)continue;
-    const nx=list[i+1];sc.push([ev.score,nx.close>nx.open?1:nx.close<nx.open?-1:0]);
+  if(list.length<150){$("btOut").textContent="Aún no hay suficientes velas. Espera a que cargue el gráfico.";return}
+  learn();renderLearn();
+  const k=curKey(),split=Math.floor(list.length*.6),sc=[];
+  for(let i=split;i<list.length-1;i++){
+    const ev=votes(list.slice(0,i+1));if(!ev)continue;
+    const nx=list[i+1];sc.push([score(ev.v,k),nx.close>nx.open?1:nx.close<nx.open?-1:0]);
   }
   const be=100/(100+pair.pay),buckets=[["Todas",0,101],["Débil (0–20%)",0,20],["Media (20–40%)",20,40],["Fuerte (40%+)",40,101]];
   const rows=buckets.map(([name,a,b])=>{
@@ -174,25 +244,15 @@ function backtest(){
   });
   $("btOut").innerHTML=`<table><tr><th>Fuerza</th><th>Ops</th><th>Aciertos</th><th>Resultado por $1</th></tr>`+
   rows.map(r=>`<tr><td>${r.name}</td><td>${r.t}</td><td class="${r.ok?"u":"d"}">${r.t?(r.wr*100).toFixed(1)+"%":"--"}</td><td class="${r.ev>0?"u":"d"}">${r.ev>=0?"+":""}${r.ev.toFixed(3)}</td></tr>`).join("")+
-  `</table><div class="mu warn">Punto de equilibrio con payout ${pair.pay}%: <b>${(be*100).toFixed(1)}%</b>. Sobre ${list.length} velas de ${pair.sym} (${$("tf").value}). Si la fila “Fuerte” acierta más que “Débil”, opera solo con señales fuertes. Con menos de 100 operaciones o menos de 2 puntos sobre el equilibrio, el resultado puede ser suerte.</div>`;
+  `</table><div class="mu warn">Equilibrio con payout ${pair.pay}%: <b>${(be*100).toFixed(1)}%</b>. Probado en ${sc.length} velas que el bot no usó para aprender (${pair.sym}, ${$("tf").value}). Con menos de 100 operaciones o menos de 2 puntos sobre el equilibrio, el resultado puede ser suerte. Ninguna estrategia garantiza ganancias.</div>`;
 }
 
-/* ---------- Render ---------- */
-let analysis=null;
+/* ---------- Gráfico ---------- */
 function render(){
   $("pairLabel").textContent=pair.sym;$("payLabel").textContent="· payout ref. "+pair.pay+"%";
   if(candles.length)$("price").textContent=candles[candles.length-1].close.toFixed(pair.dec);
-  $("clock").textContent="Lectura "+new Date().toLocaleTimeString();
+  $("clock").textContent="Datos "+new Date().toLocaleTimeString();
   draw();
-  const ev=evaluate(candles.slice(0,-1)),sig=$("sig");
-  if(!ev){analysis=null;$("sigDir").textContent="CARGANDO";$("sigTxt").textContent="Esperando velas suficientes.";$("sigBar").style.width="0";sig.className="sig";$("parts").innerHTML="";return}
-  const d=dirOf(ev.score),str=strOf(ev.score);
-  analysis={dir:d,score:ev.score,str};
-  sig.className="sig "+(d>0?"up":"dn");
-  $("sigDir").textContent=d>0?"SUBE (CALL)":"BAJA (PUT)";
-  $("sigTxt").textContent=`Fuerza ${str}% · ${str<20?"débil":str<40?"media":"fuerte"} · última vela cerrada`;
-  $("sigBar").style.width=Math.max(4,str)+"%";
-  $("parts").innerHTML=ev.items.map(([g,arr])=>`<div class="mu" style="margin-top:4px">${g}</div>`+arr.map(([n,v])=>`<div class="it"><span>${n}</span><span class="${v>0?"u":v<0?"d":"n"}">${v>0?"SUBE":v<0?"BAJA":"Neutral"}</span></div>`).join("")).join("");
 }
 function draw(){
   const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
@@ -216,18 +276,23 @@ function draw(){
   line(e9,"#4c8dff",1.6);line(e21,"#f5a524",1.6);
 }
 
-/* ---------- Registro de operaciones reales ---------- */
+/* ---------- Registro de operaciones reales (y aprendizaje) ---------- */
 const save=()=>{try{localStorage.setItem("fx_log",JSON.stringify(log.slice(0,200)))}catch(e){}};
 function register(){
-  if(!analysis)return;
+  if(!reading){$("sigTxt").textContent="Primero pulsa “Leer gráfico ahora”.";return}
   const tf=TFS[$("tf").value][1];
-  log.unshift({pair:pair.sym,pay:pair.pay,tf:$("tf").value,dir:analysis.dir,str:analysis.str,entry:candles[candles.length-1].close,dec:pair.dec,t:Date.now(),exp:Date.now()+tf*1000,res:null});
+  log.unshift({pair:pair.sym,pay:pair.pay,tf:$("tf").value,dir:reading.dir,str:reading.str,v:reading.v,entry:candles[candles.length-1].close,dec:pair.dec,t:Date.now(),exp:Date.now()+tf*1000,res:null});
   save();renderLog();
 }
 function resolve(){
   if(!candles.length)return;let ch=false;
   log.forEach(o=>{if(o.res||Date.now()<o.exp||o.pair!==pair.sym)return;
-    const p=candles[candles.length-1].close;o.res=p===o.entry?"empate":(p>o.entry)===(o.dir>0)?"win":"loss";ch=true});
+    const p=candles[candles.length-1].close;o.res=p===o.entry?"empate":(p>o.entry)===(o.dir>0)?"win":"loss";ch=true;
+    if(o.res!=="empate"&&o.v){
+      const actual=p>o.entry?1:-1,S=(stats[keyOf(o.pair,o.tf)]=stats[keyOf(o.pair,o.tf)]||{});
+      IND.forEach(([id])=>{const v=o.v[id];if(!v)return;S[id]=S[id]||{};S[id].rt=(S[id].rt||0)+1;if(sg(v)===actual)S[id].rw=(S[id].rw||0)+1});
+      saveStats();renderLearn();
+    }});
   if(ch){save();renderLog()}
 }
 function renderLog(){
@@ -243,50 +308,59 @@ function renderLog(){
 
 /* ---------- Datos ---------- */
 const badge=(t,ok=true)=>{$("badge").textContent=t;$("badge").classList.toggle("bad",!ok)};
-const mapK=k=>({open:+k[1],high:+k[2],low:+k[3],close:+k[4]});
+const mapK=k=>({t:k[0],open:+k[1],high:+k[2],low:+k[3],close:+k[4]});
 function stop(){if(timer){clearInterval(timer);timer=null}if(ws){ws.close();ws=null}}
-async function startCrypto(){
-  badge("BINANCE EN VIVO");$("feed").textContent="Flujo en tiempo real de Binance, sin API Key.";
+async function fetchKlines(){
   const tf=TFS[$("tf").value][0];
   try{
-    const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${tf}&limit=500`);
-    candles=(await r.json()).map(mapK);render();
-    ws=new WebSocket(`wss://stream.binance.com:9443/ws/btcusdt@kline_${tf}`);
-    ws.onmessage=e=>{const m=JSON.parse(e.data),k=m.k;if(!k)return;
-      const c={open:+k.o,high:+k.h,low:+k.l,close:+k.c};
-      if(k.x){candles[candles.length-1]=c;candles.push({...c});if(candles.length>520)candles.shift();render()}
-      else{candles[candles.length-1]=c;render()}};
+    const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${tf}&limit=500&_=${Date.now()}`);
+    candles=(await r.json()).map(mapK);render();badge("BINANCE EN VIVO");
   }catch(e){badge("ERROR DE RED",false);$("feed").textContent="No se pudo conectar con Binance. Revisa tu conexión."}
 }
-async function loadForex(){
+async function startCrypto(){
+  $("feed").textContent="Flujo en tiempo real de Binance, sin API Key.";
+  const tf=TFS[$("tf").value][0];
+  await fetchKlines();
+  if(candles.length){learnIfNew();if(firstRead){firstRead=false;analyze()}}
+  ws=new WebSocket(`wss://stream.binance.com:9443/ws/btcusdt@kline_${tf}`);
+  ws.onmessage=e=>{const m=JSON.parse(e.data),k=m.k;if(!k||!candles.length)return;
+    const c={t:k.t,open:+k.o,high:+k.h,low:+k.l,close:+k.c};
+    if(k.x){candles[candles.length-1]=c;candles.push({...c,t:k.T+1});if(candles.length>520)candles.shift();render();learnIfNew()}
+    else{candles[candles.length-1]=c;render()}};
+}
+async function loadForex(fromButton){
   const key=$("key").value.trim();
   if(!key){badge("FALTA API KEY",false);$("feed").textContent="Pega tu API Key gratuita de Twelve Data abajo para leer Forex.";return}
   try{
     const r=await fetch(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair.sym)}&interval=${$("tf").value}&outputsize=500&apikey=${encodeURIComponent(key)}`);
     const d=await r.json();
     if(d.status==="error"||!d.values){badge("AVISO API",false);$("feed").textContent=d.message||"Error leyendo el par. Revisa tu API Key o tu cuota.";return}
-    candles=d.values.slice().reverse().map(v=>({open:+v.open,high:+v.high,low:+v.low,close:+v.close}));
-    badge("FOREX EN VIVO");$("feed").textContent="Velas reales de "+pair.sym+" desde Twelve Data.";render();
+    candles=d.values.slice().reverse().map(v=>({t:v.datetime,open:+v.open,high:+v.high,low:+v.low,close:+v.close}));
+    badge("FOREX EN VIVO");$("feed").textContent="Velas reales de "+pair.sym+" desde Twelve Data · "+new Date().toLocaleTimeString();render();
+    if(!fromButton){learnIfNew();if(firstRead){firstRead=false;analyze()}}
   }catch(e){badge("ERROR DE RED",false);$("feed").textContent="No se pudo consultar Twelve Data."}
 }
 function start(){
-  stop();candles=[];analysis=null;render();$("btOut").textContent="Pulsa “Backtest” para medir esta estrategia en este par y temporalidad.";
-  if(pair.type==="c")startCrypto();else{loadForex();timer=setInterval(loadForex,Number($("refresh").value))}
+  stop();candles=[];reading=null;firstRead=true;render();renderLearn();
+  $("sigDir").textContent="SIN LECTURA";$("sigTxt").textContent="Cargando datos…";$("sigBar").style.width="0";$("sig").className="sig";$("parts").innerHTML="";
+  $("btOut").textContent="Pulsa “Backtest”. Aprende con el 60% más antiguo de las velas y se prueba con el 40% más reciente.";
+  if(pair.type==="c")startCrypto();else{loadForex();timer=setInterval(()=>loadForex(),Number($("refresh").value))}
 }
 
 /* ---------- Eventos ---------- */
 $("pair").onchange=()=>{pair=PAIRS[+$("pair").value];start()};
 $("tf").onchange=start;$("refresh").onchange=start;
-$("btnReload").onclick=start;$("btnBt").onclick=backtest;$("btnReg").onclick=register;
+$("btnReload").onclick=start;$("btnBt").onclick=backtest;$("btnReg").onclick=register;$("btnRead").onclick=readNow;
 $("btnKey").onclick=()=>{try{localStorage.setItem("td_key",$("key").value.trim())}catch(e){}start()};
 $("btnClear").onclick=()=>{log=[];save();renderLog()};
+$("btnReset").onclick=()=>{stats={};lastLearn={};saveStats();learnIfNew();renderLearn()};
 setInterval(()=>{
   const s=TFS[$("tf").value][1],left=s-Math.floor(Date.now()/1000)%s;
   $("cd").textContent="Cierre de vela en "+String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
   resolve();
 },1000);
 window.addEventListener("resize",draw);
-renderLog();start();
+renderLog();renderLearn();start();
 </script>
 </body>
 </html>
