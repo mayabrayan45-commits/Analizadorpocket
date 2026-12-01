@@ -78,7 +78,7 @@ th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--bd)}th:firs
   <canvas id="cv"></canvas>
   <div class="row mu" style="margin-top:6px"><span>EMA 9 azul · EMA 21 ámbar · Bollinger</span><span id="cd"></span></div>
   <div class="mu" id="feed" style="margin-top:4px"></div>
-  <div class="mu" style="margin-top:4px">Precios de Deriv: pueden diferir unos puntos de Pocket Option. Entra al abrir la vela con expiración igual a la temporalidad.</div>
+  <div class="mu" style="margin-top:4px">Precios de Deriv: pueden diferir unos puntos de Pocket Option. Pulsa “Leer gráfico ahora” justo antes de entrar: la lectura usa el precio de ese momento.</div>
 </div>
 
 <div class="card">
@@ -146,19 +146,20 @@ function candlePatterns(a,p,c){const o=[],bd=x=>Math.abs(x.close-x.open),rg=x=>M
   if(!o.length&&uw>b*1.8&&uw>rg(c)*.45)o.push(["Rechazo superior",-.6]);
   return o}
 
-/* ---------- Análisis: 7 familias + filtros (solo velas cerradas) ---------- */
-function votes(list){
+/* ---------- Análisis: 7 familias + filtros ---------- */
+/* live=true: la última vela es la que se está formando (precio actual). Patrones y agotamiento usan velas cerradas. */
+function votes(list,live){
   if(list.length<80)return null;
-  const L=list.slice(-160),n=L.length-1,c=L.map(x=>x.close),px=c[n],last=L[n],tfk=$("tf").value;
+  const L=list.slice(-160),n=L.length-1,c=L.map(x=>x.close),px=c[n],last=L[n],tfk=$("tf").value,E=live?n-1:n;
   const e9=ema(c,9),e21=ema(c,21),e50=ema(c,50),h=macdH(c),R=rsiS(c),st=stoch(L),bb=boll(c);
   const ad=adxCalc(L),A=ad.adx,atr=Math.max(1e-9,atrOf(L,14)),atrL=Math.max(1e-9,atrOf(L,Math.min(100,n))),I=pivI(L),P=Math.max(0,n-100);
   const H=I.H.filter(i=>i>=P),Lo=I.Lo.filter(i=>i>=P);
   /* tendencia */
   const sw=H.length>=2&&Lo.length>=2?((L[H[H.length-1]].high>L[H[H.length-2]].high?1:-1)+(L[Lo[Lo.length-1]].low>L[Lo[Lo.length-2]].low?1:-1))/2:0;
   const trS=[sg(e9[n]-e21[n]),sg(px-e50[n]),sg(h[n]),sw,A>18?sg(ad.p-ad.m):0],tr=avg(trS);
-  /* impulso y agotamiento */
-  const imp=(c[n]-c[n-3])/atr,strong=Math.abs(imp)>2,lb=Math.abs(c[n]-last.open),pb0=Math.abs(L[n-1].close-L[n-1].open);
-  const wk=imp>0?last.high-Math.max(last.open,last.close):Math.min(last.open,last.close)-last.low;
+  /* impulso y agotamiento (agotamiento medido en velas cerradas) */
+  const imp=(c[n]-c[n-3])/atr,strong=Math.abs(imp)>2,ce=L[E],pe=L[E-1],lb=Math.abs(ce.close-ce.open),pb0=Math.abs(pe.close-pe.open);
+  const wk=imp>0?ce.high-Math.max(ce.open,ce.close):Math.min(ce.open,ce.close)-ce.low;
   const exh=strong&&(lb<pb0*.5||wk>lb*1.2),mo=strong?(exh?-sg(imp)*.7:sg(imp)):clip(imp/2);
   /* reversión */
   const g=(x,a,b,c2,d)=>x<=a?1:x<=b?.5:x>=d?-1:x>=c2?-.5:0,pbn=(px-bb.l)/Math.max(1e-9,bb.u-bb.l),dist=(px-e21[n])/atr;
@@ -170,10 +171,10 @@ function votes(list){
   const rs=H.map(i=>L[i].high).filter(x=>x>px),sp=Lo.map(i=>L[i].low).filter(x=>x<px);
   const Rr=rs.length?Math.min(...rs):Infinity,Ss=sp.length?Math.max(...sp):-Infinity;
   const nS=Math.max(0,1-(px-Ss)/(atr*1.2)),nR=Math.max(0,1-(Rr-px)/(atr*1.2)),sr=clip(nS-nR);
-  /* velas en contexto */
-  const pats=candlePatterns(L[n-2],L[n-1],last),ca=clip(pats.reduce((s,[,v])=>s+(v>0?v*(nS>.3?1.5:nR>.3?.6:1):v*(nR>.3?1.5:nS>.3?.6:1)),0));
+  /* velas en contexto (solo velas cerradas) */
+  const pats=candlePatterns(L[E-2],L[E-1],L[E]),ca=clip(pats.reduce((s,[,v])=>s+(v>0?v*(nS>.3?1.5:nR>.3?.6:1):v*(nR>.3?1.5:nS>.3?.6:1)),0));
   /* marcos mayores reales (solo velas ya cerradas) */
-  const ref=last.t+TFS[tfk],hs=[];
+  const ref=live?Date.now()/1000:last.t+TFS[tfk],hs=[];
   htf.forEach((arr,j)=>{const hc=arr.filter(x=>x.t+HT[tfk][j]<=ref).slice(-60).map(x=>x.close);
     if(hc.length>=30){const a=ema(hc,9),b=ema(hc,21),k=hc.length-1;hs.push(avg([sg(a[k]-b[k]),sg(px-b[k]),sg(b[k]-b[k-3])]))}});
   const ht=hs.length?avg(hs):0;
@@ -198,7 +199,7 @@ function score(ev,k){let s=0,t=0;IND.forEach(([id])=>{const w=BASE[id]*(ev.rm[id
 function learn(){const list=candles.slice(0,-1);if(list.length<160)return;
   const k=curKey(),split=Math.floor(list.length*.6),S=stats[k]=stats[k]||{};
   IND.forEach(([id])=>{S[id]=S[id]||{};S[id].hw=0;S[id].ht=0});
-  for(let i=80;i<split;i++){const ev=votes(list.slice(0,i+1));if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;
+  for(let i=80;i<split;i++){const ev=votes(list.slice(0,i+1),false);if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;
     IND.forEach(([id])=>{const q=vs(ev.v[id]);if(!q)return;S[id].ht++;if(q===o)S[id].hw++})}
   saveStats()}
 function learnIfNew(){if(candles.length<3)return;const k=curKey(),t=candles[candles.length-2].t;if(lastLearn[k]===t)return;lastLearn[k]=t;learn();renderLearn()}
@@ -213,14 +214,14 @@ function calibrate(){const list=candles.slice(0,-1),k=curKey();
   if(list.length<160){cal={key:"",pool:[],rows:[]};return}
   const sig=k+"|"+list[list.length-1].t;if(cal.key===sig)return;
   const r=[];
-  for(let i=Math.max(80,list.length-221);i<list.length-1;i++){const ev=votes(list.slice(0,i+1));if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;const s=score(ev,k);r.push([Math.abs(s),dirOf(s)===o?1:0,ev.pen])}
+  for(let i=Math.max(80,list.length-221);i<list.length-1;i++){const ev=votes(list.slice(0,i+1),false);if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;const s=score(ev,k);r.push([Math.abs(s),dirOf(s)===o?1:0,ev.pen])}
   cal={key:sig,pool:r.map(x=>x[0]).sort((a,b)=>a-b),rows:[]};
   cal.rows=r.map(x=>[Math.round(strOf(x[0])*(1-x[2])),x[1]])}
 function hitRate(sc){const x=cal.rows.filter(q=>bkt(q[0])===bkt(sc));return x.length>=15?{n:x.length,wr:x.reduce((s,q)=>s+q[1],0)/x.length}:null}
 
-/* ---------- Lectura (sobre velas cerradas; se entra al abrir la siguiente) ---------- */
+/* ---------- Lectura en vivo: analiza todo con el precio de este instante ---------- */
 function analyze(){
-  const ev=votes(candles.slice(0,-1));
+  const ev=votes(candles,true);
   if(!ev){reading=null;$("sigDir").textContent="SIN DATOS";$("sigSc").textContent="";$("sigTxt").textContent="Aún no hay suficientes velas (80+). Pulsa Recargar.";$("chips").innerHTML="";$("sigBar").style.width="0";$("sig").className="sig";$("parts").innerHTML="";return}
   calibrate();
   const k=curKey(),s=score(ev,k),d=s>0?1:s<0?-1:(ev.v.mo>=0?1:-1),newsPen=$("news").checked?.4:0;
@@ -228,19 +229,30 @@ function analyze(){
   const agree=IND.filter(([id])=>vs(ev.v[id])===d).length,against=IND.filter(([id])=>vs(ev.v[id])===-d).length;
   const F=ev.fl,ch=[];
   if(F.lat)ch.push("Mercado lateral");if(F.quiet)ch.push("Volatilidad baja");if(F.wild)ch.push("Volatilidad anormal");if(F.irr)ch.push("Activo irregular");if(F.contra)ch.push("Señales contradictorias");if($("news").checked)ch.push("Noticia fuerte");if(sc<35)ch.push("Señal débil");
-  reading={dir:d,sc,v:ev.v,price:candles[candles.length-1].close,n:++readN,t:Date.now(),ct:candles[candles.length-1].t};
+  const price=candles[candles.length-1].close;
+  reading={dir:d,sc,v:ev.v,price,n:++readN,t:Date.now(),ct:candles[candles.length-1].t};
   $("sig").className="sig "+(d>0?"up":"dn");
   $("sigDir").textContent=d>0?"SUBE ▲":"BAJA ▼";
   $("sigSc").textContent=sc+" / 100";
   $("sigBar").style.width=Math.max(4,sc)+"%";
-  $("sigTxt").innerHTML=(hr?`Con señales así acertó <b>${(hr.wr*100).toFixed(0)}%</b> (${hr.n} velas · equilibrio ${be.toFixed(0)}%)<br>`:"")+`${agree} familias a favor · ${against} en contra · lectura #${readN}`;
+  $("sigTxt").innerHTML=`Lectura #${readN} · ${new Date().toLocaleTimeString()} · precio ${price.toFixed(pair.dec)}<br>`+(hr?`Con señales así acertó <b>${(hr.wr*100).toFixed(0)}%</b> (${hr.n} velas · equilibrio ${be.toFixed(0)}%)<br>`:"")+`${agree} familias a favor · ${against} en contra`;
   $("chips").innerHTML=ch.map(x=>`<span class="chip">${x}</span>`).join("")+(F.imp?'<span class="chip i">Impulso fuerte</span>':"")+(F.exh?'<span class="chip i">Agotamiento</span>':"");
   $("parts").innerHTML=IND.map(([id,nm])=>{const v=ev.v[id],a=accOf(k,id),q=vs(v);
     return `<div class="it"><span>${nm}<br><span class="mu">${ev.note[id]}<br>peso ${(BASE[id]*(ev.rm[id]||1)*weightOf(k,id)).toFixed(2)} · acierto ${(a.acc*100).toFixed(0)}%</span></span><span class="${q>0?"u":q<0?"d":"n"}">${q>0?"SUBE":q<0?"BAJA":"Neutral"}<br><span class="mu">${v>=0?"+":""}${(v*100).toFixed(0)}</span></span></div>`}).join("");
   $("msg").textContent="";tick()}
-async function readNow(){const b=$("btnRead");b.disabled=true;b.textContent="Leyendo datos nuevos…";
-  try{if(!ws||ws.readyState!==1){await start()}else{await loadHistory(false);learnIfNew();analyze()}}
-  catch(e){$("feed").textContent="Error: "+e.message;badge("ERROR",false)}
+
+/* Cada pulsación: borra lo anterior, descarga todo de nuevo y recalcula desde cero */
+async function readNow(){
+  const b=$("btnRead");b.disabled=true;b.textContent="Actualizando y analizando…";
+  reading=null;lastLearn={};cal={key:"",pool:[],rows:[]};
+  $("sigDir").textContent="ANALIZANDO…";$("sigSc").textContent="";$("sigBar").style.width="0";$("sig").className="sig";$("chips").innerHTML="";$("parts").innerHTML="";$("lvLeft").textContent="";$("msg").textContent="";$("sigTxt").textContent="Descargando datos nuevos…";
+  await new Promise(r=>setTimeout(r,60));
+  try{
+    let ok=false;
+    if(ws&&ws.readyState===1){try{await loadHistory(false);ok=true}catch(e){ok=false}}
+    if(ok){$("sigTxt").textContent="Calculando…";await new Promise(r=>setTimeout(r,30));learnIfNew();analyze()}
+    else{await start()}
+  }catch(e){$("feed").textContent="Error: "+e.message;badge("ERROR",false)}
   finally{b.disabled=false;b.textContent="📊 Leer gráfico ahora"}}
 
 /* ---------- Backtest fuera de muestra ---------- */
@@ -248,11 +260,11 @@ function backtest(){const list=candles.slice(0,-1);
   if(list.length<160){$("btOut").textContent="Aún no hay suficientes velas. Espera a que cargue.";return}
   learn();renderLearn();calibrate();
   const k=curKey(),split=Math.floor(list.length*.6),sc=[];
-  for(let i=split;i<list.length-1;i++){const ev=votes(list.slice(0,i+1));if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;const s=score(ev,k);sc.push([Math.round(strOf(s)*(1-ev.pen)),dirOf(s)===o?1:0])}
+  for(let i=split;i<list.length-1;i++){const ev=votes(list.slice(0,i+1),false);if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;const s=score(ev,k);sc.push([Math.round(strOf(s)*(1-ev.pen)),dirOf(s)===o?1:0])}
   const be=100/(100+pair.pay),B=[["Todas",0,101],["Baja (0–33)",0,33],["Media (33–66)",33,66],["Alta (66+)",66,101]];
   const rows=B.map(([nm,a,b])=>{const x=sc.filter(q=>q[0]>=a&&q[0]<b),t=x.length,w=x.reduce((s,q)=>s+q[1],0),wr=t?w/t:0,ev=t?wr*pair.pay/100-(1-wr):0;return{nm,t,w,wr,ev,ok:t>=100&&wr>be+.02}});
   $("btOut").innerHTML=`<table><tr><th>Puntuación</th><th>Ops</th><th>Gan-Perd</th><th>Acierto</th><th>Por $1</th></tr>`+rows.map(r=>`<tr><td>${r.nm}</td><td>${r.t}</td><td>${r.w}-${r.t-r.w}</td><td class="${r.ok?"u":"d"}">${r.t?(r.wr*100).toFixed(1)+"%":"--"}</td><td class="${r.ev>0?"u":"d"}">${r.ev>=0?"+":""}${r.ev.toFixed(3)}</td></tr>`).join("")+
-  `</table><div class="mu warn">Equilibrio con payout ${pair.pay}%: <b>${(be*100).toFixed(1)}%</b>. Probado en ${sc.length} velas que el bot no usó para aprender. Con menos de 100 operaciones o menos de 2 puntos sobre el equilibrio puede ser suerte. Ninguna estrategia garantiza ganancias.</div>`}
+  `</table><div class="mu warn">Equilibrio con payout ${pair.pay}%: <b>${(be*100).toFixed(1)}%</b>. El backtest usa velas cerradas, así que la lectura en vivo puede variar un poco. Con menos de 100 operaciones o menos de 2 puntos sobre el equilibrio puede ser suerte. Ninguna estrategia garantiza ganancias.</div>`}
 
 /* ---------- Gráfico ---------- */
 function render(){$("pairLabel").textContent=pair.name;$("payLabel").textContent="· payout ref. "+pair.pay+"%";
@@ -276,9 +288,9 @@ function draw(){const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clien
 /* ---------- Registro y estadísticas ---------- */
 function register(){
   if(!reading){$("msg").textContent="Primero pulsa “Leer gráfico ahora”.";return}
-  if(reading.ct!==candles[candles.length-1].t){$("msg").textContent="La lectura es de una vela anterior. Pulsa “Leer gráfico ahora”.";return}
+  if(Date.now()-reading.t>30000){$("msg").textContent="La lectura tiene más de 30 s. Pulsa “Leer gráfico ahora” otra vez.";return}
   const tf=TFS[$("tf").value];
-  log.unshift({pair:pair.sym,name:pair.name,pay:pair.pay,tf:$("tf").value,dir:reading.dir,sc:reading.sc,v:reading.v,entry:candles[candles.length-1].close,dec:pair.dec,t:Date.now(),exp:Date.now()+tf*1000,res:null});
+  log.unshift({pair:pair.sym,name:pair.name,pay:pair.pay,tf:$("tf").value,dir:reading.dir,sc:reading.sc,v:reading.v,entry:reading.price,dec:pair.dec,t:Date.now(),exp:Date.now()+tf*1000,res:null});
   save();renderLog();$("msg").textContent="Señal registrada. Deja la app abierta en este par hasta que venza."}
 function resolve(){if(!candles.length)return;let ch=false;
   log.forEach(o=>{if(o.res||Date.now()<o.exp)return;
@@ -309,7 +321,7 @@ function connect(url){return new Promise((resolve,reject)=>{const my=gen;let ope
     if(m.req_id&&pend[m.req_id]){const f=pend[m.req_id];delete pend[m.req_id];f(m)}
     if(m.msg_type==="ohlc"&&m.ohlc&&candles.length){const o=m.ohlc,c={t:+o.open_time,open:+o.open,high:+o.high,low:+o.low,close:+o.close},last=candles[candles.length-1];
       if(c.t===last.t){candles[candles.length-1]=c;render()}
-      else if(c.t>last.t){candles.push(c);if(candles.length>520)candles.shift();render();learnIfNew();analyze()}}}})}
+      else if(c.t>last.t){candles.push(c);if(candles.length>520)candles.shift();render()}}}})}
 async function loadHistory(sub){const tfk=$("tf").value,q=(g,n)=>({ticks_history:pair.sym,style:"candles",granularity:g,count:n,end:"latest",adjust_start_time:1});
   const r1=q(TFS[tfk],500);if(sub)r1.subscribe=1;
   const [m,a,b]=await Promise.all([send(r1),send(q(HT[tfk][0],300)).catch(()=>({})),send(q(HT[tfk][1],300)).catch(()=>({}))]);
@@ -318,19 +330,20 @@ async function loadHistory(sub){const tfk=$("tf").value,q=(g,n)=>({ticks_history
   candles=m.candles.map(toC);htf=[a.candles?a.candles.map(toC):[],b.candles?b.candles.map(toC):[]];
   render();badge("DERIV EN VIVO");$("feed").textContent="Velas de "+pair.name+" desde Deriv · "+new Date().toLocaleTimeString()}
 function stop(){gen++;pend={};if(ws){try{ws.close()}catch(e){}ws=null}}
-async function start(){stop();const my=gen;candles=[];htf=[[],[]];reading=null;cal={key:"",pool:[],rows:[]};render();renderLearn();badge("CONECTANDO",false);
-  $("sigDir").textContent="SIN LECTURA";$("sigSc").textContent="";$("sigBar").style.width="0";$("sig").className="sig";$("chips").innerHTML="";$("parts").innerHTML="";$("sigTxt").textContent="Cargando datos…";
+async function start(){stop();const my=gen;candles=[];htf=[[],[]];reading=null;lastLearn={};cal={key:"",pool:[],rows:[]};render();renderLearn();badge("CONECTANDO",false);
+  $("sigDir").textContent="SIN LECTURA";$("sigSc").textContent="";$("sigBar").style.width="0";$("sig").className="sig";$("chips").innerHTML="";$("parts").innerHTML="";$("lvLeft").textContent="";$("sigTxt").textContent="Cargando datos…";
   const errs=[];
   for(let i=0;i<ENDPOINTS.length;i++){$("feed").textContent="Conectando con Deriv, servidor "+(i+1)+" de "+ENDPOINTS.length+"…";
     try{await connect(ENDPOINTS[i]);await loadHistory(true);if(my!==gen)return;learnIfNew();analyze();return}
     catch(e){if(my!==gen)return;errs.push("servidor "+(i+1)+": "+e.message);if(ws){ws.onclose=null;try{ws.close()}catch(x){}}}}
-  badge("ERROR DE RED",false);$("sigTxt").textContent="Sin datos";
+  badge("ERROR DE RED",false);$("sigDir").textContent="SIN DATOS";$("sigTxt").textContent="No se pudo cargar";
   $("feed").textContent="No se pudo cargar. "+errs.join(" · ")+". Ábrelo en Chrome o Safari, no en una vista previa."}
 
 /* ---------- Contadores en vivo ---------- */
 function tick(){const s=TFS[$("tf").value],left=s-Math.floor(Date.now()/1000)%s,mm=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
   $("cd").textContent="Vela nueva en "+mm;
-  if(reading)$("lvLeft").textContent=(reading.ct===(candles[candles.length-1]||{}).t?"Para la vela que cierra en "+mm+": entra al abrir la siguiente":"Lectura vieja: pulsa Leer gráfico ahora")}
+  if(reading){const age=Math.floor((Date.now()-reading.t)/1000);
+    $("lvLeft").textContent="Lectura hecha hace "+age+"s"+(age>30?" · ya está vieja, pulsa Leer gráfico ahora":" · la vela cierra en "+mm)}}
 
 /* ---------- Eventos ---------- */
 $("pair").onchange=()=>{pair=PAIRS[+$("pair").value];start()};$("tf").onchange=start;
