@@ -4,491 +4,341 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0e14">
-<title>Analizador FX Pro · Deriv</title>
+<title>Analizador FX Pro</title>
 <style>
 :root{--bg:#0a0e14;--p1:#111823;--p2:#182131;--bd:#243049;--tx:#e8edf5;--mu:#8a98b0;--up:#22c58b;--dn:#f0525d;--ac:#4c8dff;--wa:#f5a524}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));background:var(--bg);color:var(--tx);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-.app{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.app{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
 .card{background:var(--p1);border:1px solid var(--bd);border-radius:12px;padding:12px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-h1{margin:0;font-size:1.05rem;font-weight:700}
-h2{margin:0 0 8px;font-size:.9rem;font-weight:700}
+h1{margin:0;font-size:1.05rem}h2{margin:0 0 8px;font-size:.9rem}
 .mu{color:var(--mu);font-size:.76rem}
 .badge{font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--up);color:var(--up);margin-left:6px}
 .badge.bad{border-color:var(--dn);color:var(--dn)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 label{display:block;font-size:.7rem;color:var(--mu);margin-bottom:3px}
 select,button{width:100%;border:1px solid var(--bd);border-radius:9px;background:var(--p2);color:var(--tx);padding:9px 10px;font:600 .83rem inherit;font-family:inherit}
 button{cursor:pointer}button:active{transform:scale(.98)}button:disabled{opacity:.6}
-.pri{background:var(--ac);border-color:var(--ac);color:#fff}
-.big{margin-top:10px;padding:13px;font-size:.95rem}
-.ghost{background:transparent}
-.main-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}
-@media(max-width:780px){.main-grid{grid-template-columns:1fr}}
+.pri{background:var(--ac);border-color:var(--ac);color:#fff}.big{margin-top:10px;padding:13px;font-size:.95rem}
+.ghost{background:transparent;width:auto;padding:5px 10px;font-size:.72rem}
 .price{font-size:1.15rem;font-weight:700;font-variant-numeric:tabular-nums}
-canvas{width:100%;height:250px;display:block;border-radius:9px;background:#0c121b;border:1px solid var(--bd)}
+canvas{width:100%;height:210px;display:block;border-radius:9px;background:#0c121b;border:1px solid var(--bd)}
 .sig{border-radius:10px;padding:14px;text-align:center;background:var(--p2);border:1px solid var(--bd)}
 .sig.up{background:rgba(34,197,139,.12);border-color:rgba(34,197,139,.5);color:var(--up)}
 .sig.dn{background:rgba(240,82,93,.12);border-color:rgba(240,82,93,.5);color:var(--dn)}
-.sig .d{font-size:1.4rem;font-weight:800}
+.sig .d{font-size:1.7rem;font-weight:800}.sig .s{font-size:1.1rem;font-weight:700;color:var(--tx)}
+.sig .mu{color:var(--tx);opacity:.8}
 .bar{height:7px;border-radius:9px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:currentColor;transition:width .25s}
-.list{display:flex;flex-direction:column;gap:5px;margin-top:10px;max-height:340px;overflow-y:auto}
+.chip{display:inline-block;margin:3px 2px 0;padding:2px 8px;border-radius:99px;font-size:.7rem;font-weight:700;background:rgba(245,165,36,.15);color:var(--wa);border:1px solid rgba(245,165,36,.4)}
+.chip.i{background:rgba(76,141,255,.15);color:var(--ac);border-color:rgba(76,141,255,.4)}
+details{margin-top:8px}summary{cursor:pointer;color:var(--mu);font-size:.8rem}
+.list{display:flex;flex-direction:column;gap:5px;margin-top:8px;max-height:300px;overflow-y:auto}
 .it{display:flex;justify-content:space-between;gap:8px;background:var(--p2);padding:6px 9px;border-radius:8px;font-size:.78rem}
 .u{color:var(--up);font-weight:700}.d{color:var(--dn);font-weight:700}.n{color:var(--mu)}
 table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums}
-th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--bd)}th:first-child,td:first-child{text-align:left}
-th{color:var(--mu);font-weight:600}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.kpi{background:var(--p2);border-radius:9px;padding:8px;text-align:center}
-.kpi b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}
+th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--bd)}th:first-child,td:first-child{text-align:left}th{color:var(--mu);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kpi{background:var(--p2);border-radius:9px;padding:8px;text-align:center}.kpi b{display:block;font-size:1rem}
 .warn{border-left:3px solid var(--wa);padding-left:10px;margin-top:8px}
+.chk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.8rem;color:var(--mu)}.chk input{width:auto}
 </style>
 </head>
 <body>
 <div class="app">
 
 <div class="card">
-  <div class="row">
-    <h1>Analizador FX Pro · Deriv <span class="badge bad" id="badge">CONECTANDO</span></h1>
-    <span class="mu" id="clock">--:--:--</span>
-  </div>
-  <div class="grid2">
+  <div class="row"><h1>Analizador FX Pro <span class="badge bad" id="badge">CONECTANDO</span></h1><span class="mu" id="clock"></span></div>
+  <div class="g2">
     <div><label for="pair">Par</label><select id="pair"></select></div>
-    <div><label for="tf">Temporalidad</label><select id="tf"><option value="1min">1 minuto</option><option value="5min">5 minutos</option><option value="15min">15 minutos</option></select></div>
+    <div><label for="tf">Temporalidad</label><select id="tf"><option value="1min">M1 · 1 minuto</option><option value="5min">M5 · 5 minutos</option><option value="15min">M15 · 15 minutos</option></select></div>
   </div>
+  <label class="chk"><input type="checkbox" id="news"> Hay noticia económica fuerte en ±15 min (márcalo tú)</label>
   <button class="pri big" id="btnRead">📊 Leer gráfico ahora</button>
-  <div class="grid3">
-    <button id="btnReg">Registrar señal</button>
-    <button id="btnBt">Backtest</button>
-    <button id="btnReload">Recargar</button>
-  </div>
-</div>
-
-<div class="main-grid">
-  <div class="card">
-    <div class="row" style="margin-bottom:6px">
-      <div><strong id="pairLabel">EUR/USD</strong> <span class="mu" id="payLabel"></span></div>
-      <div class="price" id="price">--</div>
-    </div>
-    <canvas id="cv"></canvas>
-    <div class="row mu" style="margin-top:6px"><span>EMA 9 azul · EMA 21 ámbar · Bollinger (20, 2)</span><span id="cd"></span></div>
-    <div class="mu" id="feed" style="margin-top:4px">Datos de Deriv en tiempo real, sin API Key.</div>
-  </div>
-  <div class="card">
-    <div class="sig" id="sig">
-      <div class="d" id="sigDir">SIN LECTURA</div>
-      <div class="mu" id="sigTxt">Pulsa “Leer gráfico ahora”.</div>
-      <div class="bar"><i id="sigBar"></i></div>
-    </div>
-    <div class="list" id="parts"></div>
-  </div>
+  <div class="g3"><button id="btnReg">Registrar señal</button><button id="btnBt">Backtest</button><button id="btnReload">Recargar</button></div>
 </div>
 
 <div class="card">
-  <div class="row"><h2 style="margin:0">Aprendizaje automático</h2><button class="ghost" id="btnReset" style="width:auto;padding:5px 10px;font-size:.72rem">Reiniciar</button></div>
-  <div class="mu" style="margin:4px 0 8px">Se actualiza solo con cada vela cerrada y con cada operación registrada. Las familias que aciertan más pesan más (por par y temporalidad).</div>
-  <div id="learnOut"></div>
+  <div class="sig" id="sig">
+    <div class="d" id="sigDir">SIN LECTURA</div>
+    <div class="s" id="sigSc"></div>
+    <div class="bar"><i id="sigBar"></i></div>
+    <div class="mu" id="sigTxt" style="margin-top:8px">Cargando datos…</div>
+    <div id="chips"></div>
+    <div class="mu" id="lvLeft" style="margin-top:6px"></div>
+  </div>
+  <div class="mu" id="msg" style="margin-top:6px"></div>
+  <details><summary>Ver análisis</summary><div class="list" id="parts"></div></details>
 </div>
 
 <div class="card">
-  <h2>Backtest fuera de muestra</h2>
-  <div id="btOut" class="mu">Pulsa “Backtest”. Aprende con el 60% más antiguo de las velas y se prueba con el 40% más reciente.</div>
+  <div class="row" style="margin-bottom:6px"><div><strong id="pairLabel"></strong> <span class="mu" id="payLabel"></span></div><div class="price" id="price">--</div></div>
+  <canvas id="cv"></canvas>
+  <div class="row mu" style="margin-top:6px"><span>EMA 9 azul · EMA 21 ámbar · Bollinger</span><span id="cd"></span></div>
+  <div class="mu" id="feed" style="margin-top:4px"></div>
+  <div class="mu" style="margin-top:4px">Precios de Deriv: pueden diferir unos puntos de Pocket Option. Entra al abrir la vela con expiración igual a la temporalidad.</div>
 </div>
 
 <div class="card">
-  <div class="row"><h2 style="margin:0">Resultados reales</h2><button class="ghost" id="btnClear" style="width:auto;padding:5px 10px;font-size:.72rem">Borrar</button></div>
+  <div class="row"><h2 style="margin:0">Aprendizaje (por par y temporalidad)</h2><button class="ghost" id="btnReset">Reiniciar</button></div>
+  <div id="learnOut" style="margin-top:8px"></div>
+</div>
+
+<div class="card"><h2>Backtest fuera de muestra</h2><div id="btOut" class="mu">Pulsa “Backtest”. Aprende con el 60% más antiguo y se prueba con el 40% más reciente.</div></div>
+
+<div class="card">
+  <div class="row"><h2 style="margin:0">Registro y estadísticas</h2><button class="ghost" id="btnClear">Borrar</button></div>
   <div class="kpis" style="margin-top:8px">
     <div class="kpi"><b id="kOps">0</b><span class="mu">Operaciones</span></div>
-    <div class="kpi"><b id="kWr">--</b><span class="mu">Aciertos</span></div>
+    <div class="kpi"><b id="kWr">--</b><span class="mu">Acierto</span></div>
+    <div class="kpi"><b id="kWL">0-0</b><span class="mu">Gan-Perd</span></div>
     <div class="kpi"><b id="kBe">--</b><span class="mu">Equilibrio</span></div>
   </div>
   <div class="list" id="hist"></div>
 </div>
 
 </div>
-
 <script>
-const PAIRS=[
-["EUR/USD","frxEURUSD",90,5],["GBP/USD","frxGBPUSD",90,5],["USD/JPY","frxUSDJPY",90,3],["EUR/JPY","frxEURJPY",90,3],["GBP/JPY","frxGBPJPY",90,3],
-["AUD/CAD","frxAUDCAD",90,5],["USD/CHF","frxUSDCHF",90,5],["NZD/USD","frxNZDUSD",90,5],["Oro XAU/USD","frxXAUUSD",90,2],
-["BTC/USD","cryBTCUSD",85,2],["Volatility 50 (24/7)","R_50",90,4],["Volatility 100 (24/7)","R_100",90,2]
-].map(p=>({name:p[0],sym:p[1],pay:p[2],dec:p[3]}));
-const TFS={"1min":60,"5min":300,"15min":900};
-const HTFG={"1min":300,"5min":900,"15min":3600};
+const PAIRS=[["EUR/USD","frxEURUSD",90,5],["GBP/USD","frxGBPUSD",90,5],["USD/JPY","frxUSDJPY",90,3],["EUR/JPY","frxEURJPY",90,3],["GBP/JPY","frxGBPJPY",90,3],["AUD/CAD","frxAUDCAD",90,5],["USD/CHF","frxUSDCHF",90,5],["NZD/USD","frxNZDUSD",90,5],["Oro XAU/USD","frxXAUUSD",90,2],["BTC/USD","cryBTCUSD",85,2],["Volatility 50 (24/7)","R_50",90,4],["Volatility 100 (24/7)","R_100",90,2]].map(p=>({name:p[0],sym:p[1],pay:p[2],dec:p[3]}));
+const TFS={"1min":60,"5min":300,"15min":900},HT={"1min":[300,900],"5min":[900,3600],"15min":[3600,14400]};
 const ENDPOINTS=["wss://api.derivws.com/trading/v1/options/ws/public","wss://ws.derivws.com/websockets/v3?app_id=1089","wss://ws.binaryws.com/websockets/v3?app_id=1089"];
-const IND=[["tr","Tendencia"],["mo","Momentum corto"],["re","Reversión en extremos"],["st","Estructura (soporte/resistencia)"],["ca","Velas en contexto"],["ht","Marco de tiempo mayor"]];
-const BASE={tr:1.2,mo:1,re:1,st:1,ca:.8,ht:1.2};
-const $=id=>document.getElementById(id);
-const cv=$("cv"),ctx=cv.getContext("2d");
-let pair=PAIRS[0],candles=[],htf=[],ws=null,gen=0,reqId=0,pend={},log=[],stats={},reading=null,readN=0,lastLearn={};
-try{log=JSON.parse(localStorage.getItem("fx_log_d")||"[]")}catch(e){}
-try{stats=JSON.parse(localStorage.getItem("fx_stats_d4")||"{}")}catch(e){}
-PAIRS.forEach((p,i)=>{const o=document.createElement("option");o.value=i;o.textContent=p.name+" ("+p.pay+"%)";$("pair").appendChild(o)});
-const keyOf=(p,tf)=>p+"|"+tf, curKey=()=>keyOf(pair.sym,$("tf").value);
-const saveStats=()=>{try{localStorage.setItem("fx_stats_d4",JSON.stringify(stats))}catch(e){}};
+const IND=[["tr","Tendencia"],["mo","Impulso"],["re","Reversión / agotamiento"],["dv","Divergencias RSI/MACD"],["sr","Soporte / resistencia"],["ht","Marcos mayores"],["ca","Velas"]];
+const BASE={tr:1.2,mo:1,re:1,dv:.9,sr:1,ht:1.2,ca:.7};
+const $=id=>document.getElementById(id),cv=$("cv"),ctx=cv.getContext("2d");
+let pair=PAIRS[0],candles=[],htf=[[],[]],ws=null,gen=0,reqId=0,pend={},log=[],stats={},reading=null,readN=0,lastLearn={},cal={key:"",pool:[],rows:[]};
+try{log=JSON.parse(localStorage.getItem("fx_log_d5")||"[]")}catch(e){}
+try{stats=JSON.parse(localStorage.getItem("fx_stats_d5")||"{}")}catch(e){}
+PAIRS.forEach((p,i)=>{const o=document.createElement("option");o.value=i;o.textContent=p.name;$("pair").appendChild(o)});
+const keyOf=(p,tf)=>p+"|"+tf,curKey=()=>keyOf(pair.sym,$("tf").value);
+const saveStats=()=>{try{localStorage.setItem("fx_stats_d5",JSON.stringify(stats))}catch(e){}};
+const save=()=>{try{localStorage.setItem("fx_log_d5",JSON.stringify(log.slice(0,200)))}catch(e){}};
 
 /* ---------- Herramientas ---------- */
-const sg=x=>x>0?1:x<0?-1:0, vs=x=>Math.abs(x)<.15?0:sg(x);
-const clip=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x));
-const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
-const ar=x=>x>0?"↑":x<0?"↓":"·";
+const sg=x=>x>0?1:x<0?-1:0,vs=x=>Math.abs(x)<.15?0:sg(x),clip=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x)),avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0,ar=x=>x>0?"↑":x<0?"↓":"·",dirOf=s=>s>=0?1:-1;
 const ema=(v,n)=>{const k=2/(n+1),o=[v[0]];for(let i=1;i<v.length;i++)o.push(v[i]*k+o[i-1]*(1-k));return o};
-function rsi(c,n=14){let g=0,l=0;for(let i=c.length-n;i<c.length;i++){const d=c[i]-c[i-1];d>=0?g+=d:l-=d}return l===0?100:100-100/(1+g/l)}
+function rsiS(c,n=14){const o=Array(c.length).fill(50);let g=0,l=0;for(let i=1;i<c.length;i++){const d=c[i]-c[i-1];if(i<=n){g+=Math.max(d,0);l+=Math.max(-d,0);if(i===n){g/=n;l/=n;o[i]=l?100-100/(1+g/l):100}}else{g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;o[i]=l?100-100/(1+g/l):100}}return o}
 function boll(c,n=20){const s=c.slice(-n),m=s.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(s.reduce((a,b)=>a+(b-m)**2,0)/n);return{u:m+2*sd,m,l:m-2*sd}}
 function macdH(c){const a=ema(c,12),b=ema(c,26),m=c.map((_,i)=>a[i]-b[i]),s=ema(m,9);return m.map((x,i)=>x-s[i])}
 function stoch(L,n=14){const s=L.slice(-n),hi=Math.max(...s.map(x=>x.high)),lo=Math.min(...s.map(x=>x.low));return(L[L.length-1].close-lo)/Math.max(1e-9,hi-lo)*100}
-function cci(L,n=20){const s=L.slice(-n).map(x=>(x.high+x.low+x.close)/3),m=s.reduce((a,b)=>a+b,0)/n,md=s.reduce((a,b)=>a+Math.abs(b-m),0)/n;return(s[n-1]-m)/Math.max(1e-9,.015*md)}
 const trOf=(c,p)=>Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close));
 function atrOf(L,n=14){let s=0;for(let i=L.length-n;i<L.length;i++)s+=trOf(L[i],L[i-1]);return s/n}
-function adxCalc(L,n=14){
-  let tr=0,pd=0,md=0,adx=0,cnt=0,res={adx:0,p:0,m:0};
-  for(let i=1;i<L.length;i++){
-    const up=L[i].high-L[i-1].high,dn=L[i-1].low-L[i].low,t=trOf(L[i],L[i-1]),p=up>dn&&up>0?up:0,m=dn>up&&dn>0?dn:0;
+function adxCalc(L,n=14){let tr=0,pd=0,md=0,adx=0,cnt=0,res={adx:0,p:0,m:0};
+  for(let i=1;i<L.length;i++){const up=L[i].high-L[i-1].high,dn=L[i-1].low-L[i].low,t=trOf(L[i],L[i-1]),p=up>dn&&up>0?up:0,m=dn>up&&dn>0?dn:0;
     if(i<=n){tr+=t;pd+=p;md+=m;if(i<n)continue}else{tr=tr-tr/n+t;pd=pd-pd/n+p;md=md-md/n+m}
     const P=100*pd/Math.max(1e-9,tr),M=100*md/Math.max(1e-9,tr),dx=100*Math.abs(P-M)/Math.max(1e-9,P+M);
-    cnt++;adx=cnt<=n?adx+dx/n:(adx*(n-1)+dx)/n;res={adx,p:P,m:M};
-  }
-  return res;
-}
-function supertrend(L,n=10,mult=3){
-  let fu=0,fl=0,dir=1,atr=0;
-  for(let i=1;i<L.length;i++){
-    const t=trOf(L[i],L[i-1]);atr=i<=n?(atr*(i-1)+t)/i:(atr*(n-1)+t)/n;
-    const hl=(L[i].high+L[i].low)/2,bu=hl+mult*atr,bl=hl-mult*atr;
-    if(i<n)continue;
-    if(i===n){fu=bu;fl=bl;continue}
-    fu=(bu<fu||L[i-1].close>fu)?bu:fu;fl=(bl>fl||L[i-1].close<fl)?bl:fl;
-    if(dir===1&&L[i].close<fl)dir=-1;else if(dir===-1&&L[i].close>fu)dir=1;
-  }
-  return dir;
-}
-function pivs(L,k=3){
-  const H=[],Lo=[];
-  for(let i=k;i<L.length-k;i++){let h=true,l=true;
-    for(let j=1;j<=k;j++){if(!(L[i].high>L[i-j].high&&L[i].high>L[i+j].high))h=false;if(!(L[i].low<L[i-j].low&&L[i].low<L[i+j].low))l=false}
-    if(h)H.push(L[i].high);if(l)Lo.push(L[i].low)}
-  return{H,Lo};
-}
-function candlePatterns(a,p,c){
-  const out=[],bd=x=>Math.abs(x.close-x.open),rg=x=>Math.max(1e-9,x.high-x.low),bull=x=>x.close>=x.open;
-  const body=bd(c),pb=bd(p),uw=c.high-Math.max(c.open,c.close),lw=Math.min(c.open,c.close)-c.low;
-  if(!bull(p)&&bull(c)&&c.open<=p.close&&c.close>=p.open&&body>pb*.9)out.push(["Envolvente alcista",1]);
-  if(bull(p)&&!bull(c)&&c.open>=p.close&&c.close<=p.open&&body>pb*.9)out.push(["Envolvente bajista",-1]);
-  if(lw>=body*2&&uw<=body*.6&&lw>rg(c)*.5)out.push(["Martillo",.8]);
-  if(uw>=body*2&&lw<=body*.6&&uw>rg(c)*.5)out.push(["Estrella fugaz",-.8]);
-  if(!bull(a)&&bd(a)>rg(a)*.5&&bd(p)<bd(a)*.4&&bull(c)&&c.close>(a.open+a.close)/2)out.push(["Estrella de la mañana",1]);
-  if(bull(a)&&bd(a)>rg(a)*.5&&bd(p)<bd(a)*.4&&!bull(c)&&c.close<(a.open+a.close)/2)out.push(["Estrella de la tarde",-1]);
-  if(!bull(p)&&bull(c)&&body<pb*.6&&Math.max(c.open,c.close)<=p.open&&Math.min(c.open,c.close)>=p.close)out.push(["Harami alcista",.5]);
-  if(bull(p)&&!bull(c)&&body<pb*.6&&Math.max(c.open,c.close)<=p.close&&Math.min(c.open,c.close)>=p.open)out.push(["Harami bajista",-.5]);
-  const s3=[a,p,c];
-  if(s3.every(x=>bull(x)&&bd(x)>rg(x)*.5)&&p.close>a.close&&c.close>p.close)out.push(["Tres soldados blancos",1]);
-  if(s3.every(x=>!bull(x)&&bd(x)>rg(x)*.5)&&p.close<a.close&&c.close<p.close)out.push(["Tres cuervos negros",-1]);
-  if(!out.length&&lw>body*1.8&&lw>rg(c)*.45)out.push(["Rechazo mecha inferior",.6]);
-  if(!out.length&&uw>body*1.8&&uw>rg(c)*.45)out.push(["Rechazo mecha superior",-.6]);
-  return out;
-}
+    cnt++;adx=cnt<=n?adx+dx/n:(adx*(n-1)+dx)/n;res={adx,p:P,m:M}}
+  return res}
+function pivI(L,k=2){const H=[],Lo=[];for(let i=k;i<L.length-k;i++){let h=1,l=1;for(let j=1;j<=k;j++){if(!(L[i].high>L[i-j].high&&L[i].high>L[i+j].high))h=0;if(!(L[i].low<L[i-j].low&&L[i].low<L[i+j].low))l=0}if(h)H.push(i);if(l)Lo.push(i)}return{H,Lo}}
+function divg(L,s,I){const n=L.length-1,H=I.H.filter(i=>i>=n-45),Lo=I.Lo.filter(i=>i>=n-45);let v=0;
+  if(Lo.length>=2){const a=Lo[Lo.length-2],b=Lo[Lo.length-1];if(n-b<=12&&L[b].low<L[a].low&&s[b]>s[a])v=1}
+  if(H.length>=2){const a=H[H.length-2],b=H[H.length-1];if(n-b<=12&&L[b].high>L[a].high&&s[b]<s[a])v=v?0:-1}
+  return v}
+function candlePatterns(a,p,c){const o=[],bd=x=>Math.abs(x.close-x.open),rg=x=>Math.max(1e-9,x.high-x.low),bu=x=>x.close>=x.open,b=bd(c),pb=bd(p),uw=c.high-Math.max(c.open,c.close),lw=Math.min(c.open,c.close)-c.low;
+  if(!bu(p)&&bu(c)&&c.open<=p.close&&c.close>=p.open&&b>pb*.9)o.push(["Envolvente alcista",1]);
+  if(bu(p)&&!bu(c)&&c.open>=p.close&&c.close<=p.open&&b>pb*.9)o.push(["Envolvente bajista",-1]);
+  if(lw>=b*2&&uw<=b*.6&&lw>rg(c)*.5)o.push(["Martillo",.8]);
+  if(uw>=b*2&&lw<=b*.6&&uw>rg(c)*.5)o.push(["Estrella fugaz",-.8]);
+  if(!bu(a)&&bd(a)>rg(a)*.5&&bd(p)<bd(a)*.4&&bu(c)&&c.close>(a.open+a.close)/2)o.push(["Estrella de la mañana",1]);
+  if(bu(a)&&bd(a)>rg(a)*.5&&bd(p)<bd(a)*.4&&!bu(c)&&c.close<(a.open+a.close)/2)o.push(["Estrella de la tarde",-1]);
+  if(!o.length&&lw>b*1.8&&lw>rg(c)*.45)o.push(["Rechazo inferior",.6]);
+  if(!o.length&&uw>b*1.8&&uw>rg(c)*.45)o.push(["Rechazo superior",-.6]);
+  return o}
 
-/* ---------- Análisis profesional: 6 familias, régimen y confluencia ---------- */
-function votes(list,forming){
-  if(list.length<60)return null;
-  const L=list.slice(-150),Lc=forming?L.slice(0,-1):L,c=L.map(x=>x.close),n=L.length-1,last=L[n],px=last.close;
-  const e9=ema(c,9),e21=ema(c,21),e50=ema(c,50),h=macdH(c),r=rsi(c),st=stoch(L),bb=boll(c),cc=cci(L);
-  const ad=adxCalc(Lc),atr=Math.max(1e-9,atrOf(Lc,14)),pv=pivs(Lc.slice(-100)),A=ad.adx;
-  /* 1. Tendencia */
-  let sw=0;if(pv.H.length>=2&&pv.Lo.length>=2){const H=pv.H,Lo=pv.Lo;sw=((H[H.length-1]>H[H.length-2]?1:-1)+(Lo[Lo.length-1]>Lo[Lo.length-2]?1:-1))/2}
-  const trS=[sg(e9[n]-e21[n]),sg(px-e50[n]),sg(h[n]),supertrend(Lc),sw,A>18?sg(ad.p-ad.m):0];
-  const tr=avg(trS);
-  /* 2. Momentum corto */
-  const moS=[sg(e9[n]-e9[n-3]),(sg(c[n]-c[n-1])+sg(c[n-1]-c[n-2])+sg(c[n-2]-c[n-3]))/3,sg(h[n]-h[n-1])];
-  const mo=avg(moS);
-  /* 3. Reversión en extremos (graduada) + agotamiento */
-  const g=(x,a,b,c2,d)=>x<=a?1:x<=b?.5:x>=d?-1:x>=c2?-.5:0;
-  const pb=(px-bb.l)/Math.max(1e-9,bb.u-bb.l),dist=(px-e21[n])/atr;
-  const re0=avg([g(r,30,38,62,70),g(st,20,30,70,80),g(cc,-100,-60,60,100),g(pb,.05,.15,.85,.95),g(dist,-2.5,-1.8,1.8,2.5)]);
-  const re=re0===0?0:clip(re0*(sg(re0)===sg(c[n]-c[n-1])?1.25:.6));
-  /* 4. Estructura: soportes y resistencias */
-  const resL=pv.H.filter(x=>x>px),supL=pv.Lo.filter(x=>x<px);
-  const R=resL.length?Math.min(...resL):Infinity,S=supL.length?Math.max(...supL):-Infinity;
-  const nearS=Math.max(0,1-(px-S)/(atr*1.2)),nearR=Math.max(0,1-(R-px)/(atr*1.2)),stV=clip(nearS-nearR);
-  /* 5. Velas en contexto (solo velas cerradas) */
-  const m=Lc.length,pats=candlePatterns(Lc[m-3],Lc[m-2],Lc[m-1]);
-  const ca=clip(pats.reduce((s,[,v])=>s+(v>0?v*(nearS>.3?1.5:nearR>.3?.6:1):v*(nearR>.3?1.5:nearS>.3?.6:1)),0));
-  /* 6. Marco de tiempo mayor real (solo velas ya cerradas) */
-  const tfk=$("tf").value,tRef=forming?last.t:last.t+TFS[tfk];
-  const hc=htf.filter(x=>x.t+HTFG[tfk]<=tRef).slice(-80).map(x=>x.close);
-  let ht=0,hS=[0,0,0];
-  if(hc.length>=30){const h9=ema(hc,9),h21=ema(hc,21),k=hc.length-1;hS=[sg(h9[k]-h21[k]),sg(px-h21[k]),sg(h21[k]-h21[k-3])];ht=avg(hS)}
-  /* régimen: modula el peso de cada familia sin apagarla */
-  const reg=A>=25?"tendencia":A<18?"rango":"mixto";
-  const rm={tr:A>=25?1.4:A<18?.6:1,re:(A>=25?.6:A<18?1.4:1)*(Math.abs(dist)>2.5?1.5:1)};
-  return{reg,adx:A,rm,v:{tr,mo,re,st:stV,ca,ht},
-    note:{tr:`EMA${ar(trS[0])} EMA50${ar(trS[1])} MACD${ar(trS[2])} ST${ar(trS[3])} Estr${ar(trS[4])} DI${ar(trS[5])}`,
-      mo:`pend${ar(moS[0])} velas ${ar(moS[1])} hist${ar(moS[2])}`,
-      re:`RSI ${r.toFixed(0)} · Est ${st.toFixed(0)} · CCI ${cc.toFixed(0)} · dist ${dist.toFixed(1)} ATR`,
-      st:nearS>.3&&nearS>nearR?"cerca de soporte":nearR>.3?"cerca de resistencia":"entre niveles",
-      ca:pats.length?pats.map(x=>x[0]).join(", "):"sin patrón",
-      ht:hc.length>=30?`EMA${ar(hS[0])} precio${ar(hS[1])} pend${ar(hS[2])}`:"sin datos"}};
+/* ---------- Análisis: 7 familias + filtros (solo velas cerradas) ---------- */
+function votes(list){
+  if(list.length<80)return null;
+  const L=list.slice(-160),n=L.length-1,c=L.map(x=>x.close),px=c[n],last=L[n],tfk=$("tf").value;
+  const e9=ema(c,9),e21=ema(c,21),e50=ema(c,50),h=macdH(c),R=rsiS(c),st=stoch(L),bb=boll(c);
+  const ad=adxCalc(L),A=ad.adx,atr=Math.max(1e-9,atrOf(L,14)),atrL=Math.max(1e-9,atrOf(L,Math.min(100,n))),I=pivI(L),P=Math.max(0,n-100);
+  const H=I.H.filter(i=>i>=P),Lo=I.Lo.filter(i=>i>=P);
+  /* tendencia */
+  const sw=H.length>=2&&Lo.length>=2?((L[H[H.length-1]].high>L[H[H.length-2]].high?1:-1)+(L[Lo[Lo.length-1]].low>L[Lo[Lo.length-2]].low?1:-1))/2:0;
+  const trS=[sg(e9[n]-e21[n]),sg(px-e50[n]),sg(h[n]),sw,A>18?sg(ad.p-ad.m):0],tr=avg(trS);
+  /* impulso y agotamiento */
+  const imp=(c[n]-c[n-3])/atr,strong=Math.abs(imp)>2,lb=Math.abs(c[n]-last.open),pb0=Math.abs(L[n-1].close-L[n-1].open);
+  const wk=imp>0?last.high-Math.max(last.open,last.close):Math.min(last.open,last.close)-last.low;
+  const exh=strong&&(lb<pb0*.5||wk>lb*1.2),mo=strong?(exh?-sg(imp)*.7:sg(imp)):clip(imp/2);
+  /* reversión */
+  const g=(x,a,b,c2,d)=>x<=a?1:x<=b?.5:x>=d?-1:x>=c2?-.5:0,pbn=(px-bb.l)/Math.max(1e-9,bb.u-bb.l),dist=(px-e21[n])/atr;
+  const re0=avg([g(R[n],30,38,62,70),g(st,20,30,70,80),g(pbn,.05,.15,.85,.95),g(dist,-2.5,-1.8,1.8,2.5)]);
+  let re=re0*(sg(re0)===sg(c[n]-c[n-1])?1.25:.6);if(exh)re-=sg(imp)*.5;re=clip(re);
+  /* divergencias */
+  const dvR=divg(L,R,I),dvM=divg(L,h,I),dv=clip((dvR+dvM)*.7);
+  /* soportes y resistencias */
+  const rs=H.map(i=>L[i].high).filter(x=>x>px),sp=Lo.map(i=>L[i].low).filter(x=>x<px);
+  const Rr=rs.length?Math.min(...rs):Infinity,Ss=sp.length?Math.max(...sp):-Infinity;
+  const nS=Math.max(0,1-(px-Ss)/(atr*1.2)),nR=Math.max(0,1-(Rr-px)/(atr*1.2)),sr=clip(nS-nR);
+  /* velas en contexto */
+  const pats=candlePatterns(L[n-2],L[n-1],last),ca=clip(pats.reduce((s,[,v])=>s+(v>0?v*(nS>.3?1.5:nR>.3?.6:1):v*(nR>.3?1.5:nS>.3?.6:1)),0));
+  /* marcos mayores reales (solo velas ya cerradas) */
+  const ref=last.t+TFS[tfk],hs=[];
+  htf.forEach((arr,j)=>{const hc=arr.filter(x=>x.t+HT[tfk][j]<=ref).slice(-60).map(x=>x.close);
+    if(hc.length>=30){const a=ema(hc,9),b=ema(hc,21),k=hc.length-1;hs.push(avg([sg(a[k]-b[k]),sg(px-b[k]),sg(b[k]-b[k-3])]))}});
+  const ht=hs.length?avg(hs):0;
+  /* filtros: restan puntos, nunca quitan la entrada */
+  const rg30=Math.max(...L.slice(-30).map(x=>x.high))-Math.min(...L.slice(-30).map(x=>x.low));
+  const lat=A<20&&rg30/atr<7,ratio=atr/atrL,quiet=ratio<.6,wild=ratio>1.9;
+  const tra=L.slice(-60).map((x,i,a)=>i?trOf(x,a[i-1]):0),mt=avg(tra),irr=tra.filter(x=>x>mt*3.5).length>=3;
+  const v={tr,mo,re,dv,sr,ht,ca},pos=IND.filter(([id])=>v[id]>.35).length,neg=IND.filter(([id])=>v[id]<-.35).length;
+  const contra=(pos>=2&&neg>=2)||(Math.abs(tr)>.5&&Math.abs(ht)>.5&&sg(tr)!==sg(ht));
+  const pen=Math.min(.6,(lat?.2:0)+(quiet?.2:0)+(wild?.25:0)+(irr?.3:0)+(contra?.25:0));
+  const rm={tr:lat?.5:A>=25?1.3:1,ht:lat?.8:1,re:lat?1.4:A>=25?.7:1,sr:lat?1.3:1};
+  return{v,rm,pen,A,fl:{lat,quiet,wild,irr,contra,imp:strong&&!exh,exh},
+    note:{tr:`EMA${ar(trS[0])} E50${ar(trS[1])} MACD${ar(trS[2])} Estr${ar(trS[3])} · ADX ${A.toFixed(0)}`,mo:`${imp.toFixed(1)} ATR en 3 velas`,re:`RSI ${R[n].toFixed(0)} · a ${dist.toFixed(1)} ATR de EMA21`,
+      dv:`RSI ${ar(dvR)} MACD ${ar(dvM)}`,sr:nS>.3&&nS>nR?"cerca de soporte":nR>.3?"cerca de resistencia":"entre niveles",
+      ht:hs.length?hs.map(x=>ar(sg(x))).join(" "):"sin datos",ca:pats.length?pats.map(x=>x[0]).join(", "):"sin patrón"}};
 }
 
 /* ---------- Aprendizaje ---------- */
 function accOf(k,id){const x=(stats[k]||{})[id]||{},t=(x.ht||0)+(x.rt||0),w=(x.hw||0)+(x.rw||0);return{acc:(w+5)/(t+10),n:t,real:x.rt||0}}
 const weightOf=(k,id)=>Math.max(.05,1+(accOf(k,id).acc-.5)*8);
 function score(ev,k){let s=0,t=0;IND.forEach(([id])=>{const w=BASE[id]*(ev.rm[id]||1)*weightOf(k,id);s+=w*ev.v[id];t+=w});return s/t}
-
-/* ---------- Fuerza relativa: compara con las últimas ~200 velas del par ---------- */
-const dirOf=s=>s>=0?1:-1;
-let cal={key:"",pool:[],rows:[]};
-const strOf=s=>{const a=Math.abs(s),p=cal.pool;if(p.length<30)return Math.min(100,Math.round(a*250));let i=0;while(i<p.length&&p[i]<=a)i++;return Math.round(i/p.length*100)};
-function calibrate(){
-  const list=candles.slice(0,-1),k=curKey();
-  if(list.length<150){cal={key:"",pool:[],rows:[]};return}
-  const sig=k+"|"+list[list.length-1].t;
-  if(cal.key===sig)return;
-  const rows=[];
-  for(let i=Math.max(60,list.length-221);i<list.length-1;i++){
-    const ev=votes(list.slice(0,i+1),false);if(!ev)continue;
-    const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;
-    const s=score(ev,k);rows.push([Math.abs(s),dirOf(s)===o?1:0]);
-  }
-  cal={key:sig,pool:rows.map(r=>r[0]).sort((a,b)=>a-b),rows};
-}
-function hitRate(str){
-  const r=cal.rows,p=cal.pool;if(r.length<30)return null;
-  const lo=str>=66?.66:str>=33?.33:0,hi=str>=66?1:str>=33?.66:.33;
-  const a=p[Math.min(p.length-1,Math.floor(lo*p.length))],b=hi>=1?Infinity:p[Math.min(p.length-1,Math.floor(hi*p.length))];
-  const x=r.filter(q=>q[0]>=a&&q[0]<b);
-  return x.length?{n:x.length,wr:x.reduce((s,q)=>s+q[1],0)/x.length}:null;
-}
-
-function learn(){
-  const list=candles.slice(0,-1);if(list.length<150)return;
+function learn(){const list=candles.slice(0,-1);if(list.length<160)return;
   const k=curKey(),split=Math.floor(list.length*.6),S=stats[k]=stats[k]||{};
   IND.forEach(([id])=>{S[id]=S[id]||{};S[id].hw=0;S[id].ht=0});
-  for(let i=60;i<split;i++){
-    const ev=votes(list.slice(0,i+1),false);if(!ev)continue;
-    const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;
-    IND.forEach(([id])=>{const v=vs(ev.v[id]);if(!v)return;S[id].ht++;if(v===o)S[id].hw++});
-  }
-  saveStats();
-}
-function learnIfNew(){
-  if(candles.length<3)return;
-  const k=curKey(),t=candles[candles.length-2].t;
-  if(lastLearn[k]===t)return;
-  lastLearn[k]=t;learn();renderLearn();
-}
-function renderLearn(){
-  const k=curKey();
-  $("learnOut").innerHTML=`<table><tr><th>Familia</th><th>Acierto</th><th>Peso</th><th>Muestras</th></tr>`+
-  IND.map(([id,nm])=>{const a=accOf(k,id),w=weightOf(k,id);
-    return `<tr><td>${nm}</td><td class="${a.acc>.52?"u":a.acc<.48?"d":"n"}">${(a.acc*100).toFixed(1)}%</td><td>${w.toFixed(2)}</td><td>${a.n} <span class="mu">(${a.real} reales)</span></td></tr>`}).join("")+`</table>`;
-}
+  for(let i=80;i<split;i++){const ev=votes(list.slice(0,i+1));if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;
+    IND.forEach(([id])=>{const q=vs(ev.v[id]);if(!q)return;S[id].ht++;if(q===o)S[id].hw++})}
+  saveStats()}
+function learnIfNew(){if(candles.length<3)return;const k=curKey(),t=candles[candles.length-2].t;if(lastLearn[k]===t)return;lastLearn[k]=t;learn();renderLearn()}
+function renderLearn(){const k=curKey();
+  $("learnOut").innerHTML=`<table><tr><th>Familia</th><th>Acierto</th><th>Peso</th><th>Muestras</th></tr>`+IND.map(([id,nm])=>{const a=accOf(k,id);
+    return `<tr><td>${nm}</td><td class="${a.acc>.52?"u":a.acc<.48?"d":"n"}">${(a.acc*100).toFixed(1)}%</td><td>${weightOf(k,id).toFixed(2)}</td><td>${a.n} <span class="mu">(${a.real} reales)</span></td></tr>`}).join("")+`</table>`}
 
-/* ---------- Lectura manual (siempre da dirección) ---------- */
+/* ---------- Puntuación 0-100 relativa a las últimas ~200 velas ---------- */
+const strOf=s=>{const a=Math.abs(s),p=cal.pool;if(p.length<30)return Math.min(100,Math.round(a*250));let i=0;while(i<p.length&&p[i]<=a)i++;return Math.round(i/p.length*100)};
+const bkt=x=>x>=66?2:x>=33?1:0;
+function calibrate(){const list=candles.slice(0,-1),k=curKey();
+  if(list.length<160){cal={key:"",pool:[],rows:[]};return}
+  const sig=k+"|"+list[list.length-1].t;if(cal.key===sig)return;
+  const r=[];
+  for(let i=Math.max(80,list.length-221);i<list.length-1;i++){const ev=votes(list.slice(0,i+1));if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;const s=score(ev,k);r.push([Math.abs(s),dirOf(s)===o?1:0,ev.pen])}
+  cal={key:sig,pool:r.map(x=>x[0]).sort((a,b)=>a-b),rows:[]};
+  cal.rows=r.map(x=>[Math.round(strOf(x[0])*(1-x[2])),x[1]])}
+function hitRate(sc){const x=cal.rows.filter(q=>bkt(q[0])===bkt(sc));return x.length>=15?{n:x.length,wr:x.reduce((s,q)=>s+q[1],0)/x.length}:null}
+
+/* ---------- Lectura (sobre velas cerradas; se entra al abrir la siguiente) ---------- */
 function analyze(){
-  const ev=votes(candles,true);
-  if(!ev){reading=null;$("sigDir").textContent="SIN DATOS";$("sigTxt").textContent="Aún no hay suficientes velas (60+). Pulsa Recargar.";$("sigBar").style.width="0";$("sig").className="sig";$("parts").innerHTML="";return}
+  const ev=votes(candles.slice(0,-1));
+  if(!ev){reading=null;$("sigDir").textContent="SIN DATOS";$("sigSc").textContent="";$("sigTxt").textContent="Aún no hay suficientes velas (80+). Pulsa Recargar.";$("chips").innerHTML="";$("sigBar").style.width="0";$("sig").className="sig";$("parts").innerHTML="";return}
   calibrate();
-  const k=curKey(),s=score(ev,k),d=s>0?1:s<0?-1:(ev.v.mo>=0?1:-1),str=strOf(s),price=candles[candles.length-1].close;
-  let agree=0,against=0;
-  IND.forEach(([id])=>{const v=vs(ev.v[id]);if(v===d)agree++;else if(v===-d)against++});
-  const why=IND.filter(([id])=>vs(ev.v[id])===d).map(x=>x[1]).join(", ")||"ninguna familia clara";
-  const hr=hitRate(str),be=100/(100+pair.pay)*100;
-  reading={dir:d,score:s,str,v:ev.v,price,n:++readN,t:Date.now()};
+  const k=curKey(),s=score(ev,k),d=s>0?1:s<0?-1:(ev.v.mo>=0?1:-1),newsPen=$("news").checked?.4:0;
+  const sc=Math.round(strOf(s)*(1-Math.min(.6,ev.pen+newsPen))),hr=hitRate(sc),be=100/(100+pair.pay)*100;
+  const agree=IND.filter(([id])=>vs(ev.v[id])===d).length,against=IND.filter(([id])=>vs(ev.v[id])===-d).length;
+  const F=ev.fl,ch=[];
+  if(F.lat)ch.push("Mercado lateral");if(F.quiet)ch.push("Volatilidad baja");if(F.wild)ch.push("Volatilidad anormal");if(F.irr)ch.push("Activo irregular");if(F.contra)ch.push("Señales contradictorias");if($("news").checked)ch.push("Noticia fuerte");if(sc<35)ch.push("Señal débil");
+  reading={dir:d,sc,v:ev.v,price:candles[candles.length-1].close,n:++readN,t:Date.now(),ct:candles[candles.length-1].t};
   $("sig").className="sig "+(d>0?"up":"dn");
-  $("sigDir").textContent=d>0?"SUBE (CALL)":"BAJA (PUT)";
-  $("sigTxt").innerHTML=`Lectura #${readN} · ${new Date().toLocaleTimeString()} · precio ${price.toFixed(pair.dec)}<br>`+
-    `Fuerza <b>${str}%</b> (${str<33?"baja":str<66?"media":"alta"}): más fuerte que el ${str}% de las últimas velas<br>`+
-    (hr?`En señales de esta fuerza acertó <b>${(hr.wr*100).toFixed(0)}%</b> (${hr.n} velas, equilibrio ${be.toFixed(1)}%)<br>`:"")+
-    `Mercado en ${ev.reg} (ADX ${ev.adx.toFixed(0)}) · ${agree} familias a favor, ${against} en contra<br>`+
-    `Motivos: ${why}<br><span id="lvLeft"></span>`;
-  $("sigBar").style.width=Math.max(4,str)+"%";
-  $("parts").innerHTML=IND.map(([id,nm])=>{
-    const v=ev.v[id],a=accOf(k,id),q=vs(v);
+  $("sigDir").textContent=d>0?"SUBE ▲":"BAJA ▼";
+  $("sigSc").textContent=sc+" / 100";
+  $("sigBar").style.width=Math.max(4,sc)+"%";
+  $("sigTxt").innerHTML=(hr?`Con señales así acertó <b>${(hr.wr*100).toFixed(0)}%</b> (${hr.n} velas · equilibrio ${be.toFixed(0)}%)<br>`:"")+`${agree} familias a favor · ${against} en contra · lectura #${readN}`;
+  $("chips").innerHTML=ch.map(x=>`<span class="chip">${x}</span>`).join("")+(F.imp?'<span class="chip i">Impulso fuerte</span>':"")+(F.exh?'<span class="chip i">Agotamiento</span>':"");
+  $("parts").innerHTML=IND.map(([id,nm])=>{const v=ev.v[id],a=accOf(k,id),q=vs(v);
     return `<div class="it"><span>${nm}<br><span class="mu">${ev.note[id]}<br>peso ${(BASE[id]*(ev.rm[id]||1)*weightOf(k,id)).toFixed(2)} · acierto ${(a.acc*100).toFixed(0)}%</span></span><span class="${q>0?"u":q<0?"d":"n"}">${q>0?"SUBE":q<0?"BAJA":"Neutral"}<br><span class="mu">${v>=0?"+":""}${(v*100).toFixed(0)}</span></span></div>`}).join("");
-  tick();
-}
-async function readNow(){
-  const b=$("btnRead");b.disabled=true;b.textContent="Leyendo datos nuevos…";
-  try{
-    if(!ws||ws.readyState!==1){await start()}
-    else{await loadHistory(false);learnIfNew();analyze()}
-  }catch(e){$("feed").textContent="Error: "+e.message;badge("ERROR",false)}
-  finally{b.disabled=false;b.textContent="📊 Leer gráfico ahora"}
-}
+  $("msg").textContent="";tick()}
+async function readNow(){const b=$("btnRead");b.disabled=true;b.textContent="Leyendo datos nuevos…";
+  try{if(!ws||ws.readyState!==1){await start()}else{await loadHistory(false);learnIfNew();analyze()}}
+  catch(e){$("feed").textContent="Error: "+e.message;badge("ERROR",false)}
+  finally{b.disabled=false;b.textContent="📊 Leer gráfico ahora"}}
 
 /* ---------- Backtest fuera de muestra ---------- */
-function backtest(){
-  const list=candles.slice(0,-1);
-  if(list.length<150){$("btOut").textContent="Aún no hay suficientes velas. Espera a que cargue el gráfico.";return}
-  learn();renderLearn();
-  calibrate();const k=curKey(),split=Math.floor(list.length*.6),sc=[];
-  for(let i=split;i<list.length-1;i++){
-    const ev=votes(list.slice(0,i+1),false);if(!ev)continue;
-    const nx=list[i+1];sc.push([score(ev,k),nx.close>nx.open?1:nx.close<nx.open?-1:0]);
-  }
-  const be=100/(100+pair.pay),buckets=[["Todas",0,101],["Baja (0–33%)",0,33],["Media (33–66%)",33,66],["Alta (66%+)",66,101]];
-  const rows=buckets.map(([name,a,b])=>{
-    let w=0,l=0;sc.forEach(([s,o])=>{if(!o)return;const st=strOf(s);if(st<a||st>=b)return;dirOf(s)===o?w++:l++});
-    const t=w+l,wr=t?w/t:0,ev=t?wr*pair.pay/100-(1-wr):0;
-    return{name,t,wr,ev,ok:t>=100&&wr>be+.02};
-  });
-  $("btOut").innerHTML=`<table><tr><th>Fuerza</th><th>Ops</th><th>Aciertos</th><th>Resultado por $1</th></tr>`+
-  rows.map(r=>`<tr><td>${r.name}</td><td>${r.t}</td><td class="${r.ok?"u":"d"}">${r.t?(r.wr*100).toFixed(1)+"%":"--"}</td><td class="${r.ev>0?"u":"d"}">${r.ev>=0?"+":""}${r.ev.toFixed(3)}</td></tr>`).join("")+
-  `</table><div class="mu warn">Equilibrio con payout ${pair.pay}%: <b>${(be*100).toFixed(1)}%</b>. Probado en ${sc.length} velas que el bot no usó para aprender. Con menos de 100 operaciones o menos de 2 puntos sobre el equilibrio, puede ser suerte. Ninguna estrategia garantiza ganancias.</div>`;
-}
+function backtest(){const list=candles.slice(0,-1);
+  if(list.length<160){$("btOut").textContent="Aún no hay suficientes velas. Espera a que cargue.";return}
+  learn();renderLearn();calibrate();
+  const k=curKey(),split=Math.floor(list.length*.6),sc=[];
+  for(let i=split;i<list.length-1;i++){const ev=votes(list.slice(0,i+1));if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;const s=score(ev,k);sc.push([Math.round(strOf(s)*(1-ev.pen)),dirOf(s)===o?1:0])}
+  const be=100/(100+pair.pay),B=[["Todas",0,101],["Baja (0–33)",0,33],["Media (33–66)",33,66],["Alta (66+)",66,101]];
+  const rows=B.map(([nm,a,b])=>{const x=sc.filter(q=>q[0]>=a&&q[0]<b),t=x.length,w=x.reduce((s,q)=>s+q[1],0),wr=t?w/t:0,ev=t?wr*pair.pay/100-(1-wr):0;return{nm,t,w,wr,ev,ok:t>=100&&wr>be+.02}});
+  $("btOut").innerHTML=`<table><tr><th>Puntuación</th><th>Ops</th><th>Gan-Perd</th><th>Acierto</th><th>Por $1</th></tr>`+rows.map(r=>`<tr><td>${r.nm}</td><td>${r.t}</td><td>${r.w}-${r.t-r.w}</td><td class="${r.ok?"u":"d"}">${r.t?(r.wr*100).toFixed(1)+"%":"--"}</td><td class="${r.ev>0?"u":"d"}">${r.ev>=0?"+":""}${r.ev.toFixed(3)}</td></tr>`).join("")+
+  `</table><div class="mu warn">Equilibrio con payout ${pair.pay}%: <b>${(be*100).toFixed(1)}%</b>. Probado en ${sc.length} velas que el bot no usó para aprender. Con menos de 100 operaciones o menos de 2 puntos sobre el equilibrio puede ser suerte. Ninguna estrategia garantiza ganancias.</div>`}
 
 /* ---------- Gráfico ---------- */
-function render(){
-  $("pairLabel").textContent=pair.name;$("payLabel").textContent="· payout ref. "+pair.pay+"%";
+function render(){$("pairLabel").textContent=pair.name;$("payLabel").textContent="· payout ref. "+pair.pay+"%";
   if(candles.length)$("price").textContent=candles[candles.length-1].close.toFixed(pair.dec);
-  $("clock").textContent="Datos "+new Date().toLocaleTimeString();
-  draw();
-}
-function draw(){
-  const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+  $("clock").textContent="Datos "+new Date().toLocaleTimeString();draw()}
+function draw(){const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
   if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-  if(candles.length<2)return;
-  const N=45,vis=candles.slice(-N),c=candles.map(x=>x.close),off=candles.length-vis.length;
-  const e9=ema(c,9).slice(off),e21=ema(c,21).slice(off);
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);if(candles.length<2)return;
+  const N=45,vis=candles.slice(-N),c=candles.map(x=>x.close),off=candles.length-vis.length,e9=ema(c,9).slice(off),e21=ema(c,21).slice(off);
   const bbs=vis.map((_,i)=>{const end=off+i+1;return end>=20?boll(c.slice(0,end)):null});
-  let mn=Infinity,mx=-Infinity;vis.forEach(x=>{mn=Math.min(mn,x.low);mx=Math.max(mx,x.high)});
-  bbs.forEach(b=>{if(b){mn=Math.min(mn,b.l);mx=Math.max(mx,b.u)}});
+  let mn=Infinity,mx=-Infinity;vis.forEach(x=>{mn=Math.min(mn,x.low);mx=Math.max(mx,x.high)});bbs.forEach(b=>{if(b){mn=Math.min(mn,b.l);mx=Math.max(mx,b.u)}});
   const pad=(mx-mn)*.08||1e-4;mn-=pad;mx+=pad;
   const y=p=>h-10-(p-mn)/(mx-mn)*(h-20),sw=(w-16)/vis.length,cw=Math.max(3,sw*.6),X=i=>8+i*sw+sw/2;
-  ctx.strokeStyle="rgba(138,152,176,.12)";ctx.lineWidth=1;
-  for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(0,h/5*i);ctx.lineTo(w,h/5*i);ctx.stroke()}
+  ctx.strokeStyle="rgba(138,152,176,.12)";ctx.lineWidth=1;for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(0,h/5*i);ctx.lineTo(w,h/5*i);ctx.stroke()}
   const line=(arr,col,wd)=>{ctx.strokeStyle=col;ctx.lineWidth=wd;ctx.beginPath();let s=false;arr.forEach((v,i)=>{if(v==null)return;s?ctx.lineTo(X(i),y(v)):ctx.moveTo(X(i),y(v));s=true});ctx.stroke()};
   line(bbs.map(b=>b&&b.u),"rgba(138,152,176,.5)",1);line(bbs.map(b=>b&&b.l),"rgba(138,152,176,.5)",1);
-  vis.forEach((k,i)=>{const col=k.close>=k.open?"#22c58b":"#f0525d";ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.2;
-    ctx.beginPath();ctx.moveTo(X(i),y(k.high));ctx.lineTo(X(i),y(k.low));ctx.stroke();
+  vis.forEach((k,i)=>{const col=k.close>=k.open?"#22c58b":"#f0525d";ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(X(i),y(k.high));ctx.lineTo(X(i),y(k.low));ctx.stroke();
     ctx.fillRect(X(i)-cw/2,Math.min(y(k.open),y(k.close)),cw,Math.max(1.5,Math.abs(y(k.close)-y(k.open))))});
-  line(e9,"#4c8dff",1.6);line(e21,"#f5a524",1.6);
-}
+  line(e9,"#4c8dff",1.6);line(e21,"#f5a524",1.6)}
 
-/* ---------- Registro de operaciones reales ---------- */
-const save=()=>{try{localStorage.setItem("fx_log_d",JSON.stringify(log.slice(0,200)))}catch(e){}};
+/* ---------- Registro y estadísticas ---------- */
 function register(){
-  if(!reading){$("sigTxt").textContent="Primero pulsa “Leer gráfico ahora”.";return}
-  if(Date.now()-reading.t>45000){$("sigTxt").textContent="La lectura tiene más de 45 s. Pulsa “Leer gráfico ahora” otra vez.";return}
+  if(!reading){$("msg").textContent="Primero pulsa “Leer gráfico ahora”.";return}
+  if(reading.ct!==candles[candles.length-1].t){$("msg").textContent="La lectura es de una vela anterior. Pulsa “Leer gráfico ahora”.";return}
   const tf=TFS[$("tf").value];
-  log.unshift({pair:pair.sym,name:pair.name,pay:pair.pay,tf:$("tf").value,dir:reading.dir,str:reading.str,v:reading.v,entry:candles[candles.length-1].close,dec:pair.dec,t:Date.now(),exp:Date.now()+tf*1000,res:null});
-  save();renderLog();
-}
-function resolve(){
-  if(!candles.length)return;let ch=false;
+  log.unshift({pair:pair.sym,name:pair.name,pay:pair.pay,tf:$("tf").value,dir:reading.dir,sc:reading.sc,v:reading.v,entry:candles[candles.length-1].close,dec:pair.dec,t:Date.now(),exp:Date.now()+tf*1000,res:null});
+  save();renderLog();$("msg").textContent="Señal registrada. Deja la app abierta en este par hasta que venza."}
+function resolve(){if(!candles.length)return;let ch=false;
   log.forEach(o=>{if(o.res||Date.now()<o.exp)return;
     if(Date.now()>o.exp+30000){o.res="nodata";ch=true;return}
     if(o.pair!==pair.sym)return;
     const p=candles[candles.length-1].close;o.res=p===o.entry?"empate":(p>o.entry)===(o.dir>0)?"win":"loss";ch=true;
-    if(o.res!=="empate"&&o.v){
-      const actual=p>o.entry?1:-1,k=keyOf(o.pair,o.tf),S=(stats[k]=stats[k]||{});
-      IND.forEach(([id])=>{const v=vs(o.v[id]||0);if(!v)return;S[id]=S[id]||{};S[id].rt=(S[id].rt||0)+1;if(v===actual)S[id].rw=(S[id].rw||0)+1});
-      saveStats();renderLearn();
-    }});
-  if(ch){save();renderLog()}
-}
-function renderLog(){
-  const done=log.filter(o=>o.res==="win"||o.res==="loss"),w=done.filter(o=>o.res==="win").length;
-  const avgPay=done.length?done.reduce((s,o)=>s+o.pay,0)/done.length:pair.pay;
-  $("kOps").textContent=done.length;
-  $("kWr").textContent=done.length?(w/done.length*100).toFixed(1)+"%":"--";
-  $("kBe").textContent=(100/(100+avgPay)*100).toFixed(1)+"%";
-  $("hist").innerHTML=log.length?log.slice(0,30).map(o=>{
-    const r=o.res==="win"?'<span class="u">Ganada</span>':o.res==="loss"?'<span class="d">Perdida</span>':o.res==="empate"?'<span class="n">Empate</span>':o.res==="nodata"?'<span class="n">Sin dato</span>':'<span class="n">En curso</span>';
-    return `<div class="it"><span><b>${o.name||o.pair}</b> ${o.dir>0?'<span class="u">SUBE</span>':'<span class="d">BAJA</span>'} <span class="mu">${o.tf} · fuerza ${o.str}% · ${new Date(o.t).toLocaleTimeString()} · ${o.entry.toFixed(o.dec)}</span></span>${r}</div>`}).join(""):'<div class="mu">Cada señal registrada se evalúa sola al cumplirse su temporalidad. Deja la app abierta en el mismo par hasta que venza.</div>';
-}
+    if(o.res!=="empate"&&o.v){const act=p>o.entry?1:-1,k=keyOf(o.pair,o.tf),S=(stats[k]=stats[k]||{});
+      IND.forEach(([id])=>{const q=vs(o.v[id]||0);if(!q)return;S[id]=S[id]||{};S[id].rt=(S[id].rt||0)+1;if(q===act)S[id].rw=(S[id].rw||0)+1});saveStats();renderLearn()}});
+  if(ch){save();renderLog()}}
+function renderLog(){const done=log.filter(o=>o.res==="win"||o.res==="loss"),w=done.filter(o=>o.res==="win").length;
+  const ap=done.length?done.reduce((s,o)=>s+o.pay,0)/done.length:pair.pay;
+  $("kOps").textContent=done.length;$("kWr").textContent=done.length?(w/done.length*100).toFixed(1)+"%":"--";$("kWL").textContent=w+"-"+(done.length-w);$("kBe").textContent=(100/(100+ap)*100).toFixed(1)+"%";
+  $("hist").innerHTML=log.length?log.slice(0,30).map(o=>{const r=o.res==="win"?'<span class="u">Ganada</span>':o.res==="loss"?'<span class="d">Perdida</span>':o.res==="empate"?'<span class="n">Empate</span>':o.res==="nodata"?'<span class="n">Sin dato</span>':'<span class="n">En curso</span>';
+    return `<div class="it"><span><b>${o.name||o.pair}</b> ${o.dir>0?'<span class="u">SUBE</span>':'<span class="d">BAJA</span>'} <span class="mu">${o.tf} · ${o.sc}/100 · ${new Date(o.t).toLocaleTimeString()} · ${o.entry.toFixed(o.dec)}</span></span>${r}</div>`}).join(""):'<div class="mu">Cada señal registrada se evalúa sola al vencer su temporalidad.</div>'}
 
 /* ---------- Conexión a Deriv ---------- */
 const badge=(t,ok=true)=>{$("badge").textContent=t;$("badge").classList.toggle("bad",!ok)};
 const toC=c=>({t:+c.epoch,open:+c.open,high:+c.high,low:+c.low,close:+c.close});
-function send(o){
-  return new Promise((res,rej)=>{
-    if(!ws||ws.readyState!==1)return rej(new Error("sin conexión"));
-    const id=++reqId;o.req_id=id;pend[id]=res;ws.send(JSON.stringify(o));
-    setTimeout(()=>{if(pend[id]){delete pend[id];rej(new Error("Deriv no respondió a tiempo"))}},12000);
-  });
-}
-function connect(url){
-  return new Promise((resolve,reject)=>{
-    const my=gen;let opened=false,done=false,w;
-    try{w=new WebSocket(url)}catch(e){return reject(new Error("el navegador bloqueó la conexión"))}
-    ws=w;
-    const fail=msg=>{if(done)return;done=true;clearTimeout(tm);try{w.close()}catch(e){};reject(new Error(msg))};
-    const tm=setTimeout(()=>fail("tiempo agotado"),7000);
-    w.onopen=()=>{if(done)return;opened=true;done=true;clearTimeout(tm);resolve()};
-    w.onerror=()=>fail("conexión rechazada");
-    w.onclose=()=>{if(!opened)fail("conexión cerrada");else if(my===gen)badge("DESCONECTADO",false)};
-    w.onmessage=e=>{
-      if(my!==gen)return;
-      const m=JSON.parse(e.data);
-      if(m.req_id&&pend[m.req_id]){const f=pend[m.req_id];delete pend[m.req_id];f(m)}
-      if(m.msg_type==="ohlc"&&m.ohlc&&candles.length){
-        const o=m.ohlc,c={t:+o.open_time,open:+o.open,high:+o.high,low:+o.low,close:+o.close},last=candles[candles.length-1];
-        if(c.t===last.t)candles[candles.length-1]=c;
-        else if(c.t>last.t){candles.push(c);if(candles.length>520)candles.shift();learnIfNew()}
-        render();
-      }
-    };
-  });
-}
-async function loadHistory(subscribe){
-  const tfk=$("tf").value;
-  const req={ticks_history:pair.sym,style:"candles",granularity:TFS[tfk],count:500,end:"latest",adjust_start_time:1};
-  if(subscribe)req.subscribe=1;
-  const rh={ticks_history:pair.sym,style:"candles",granularity:HTFG[tfk],count:300,end:"latest",adjust_start_time:1};
-  const [m,h]=await Promise.all([send(req),send(rh).catch(()=>({}))]);
+function send(o){return new Promise((res,rej)=>{if(!ws||ws.readyState!==1)return rej(new Error("sin conexión"));const id=++reqId;o.req_id=id;pend[id]=res;ws.send(JSON.stringify(o));
+  setTimeout(()=>{if(pend[id]){delete pend[id];rej(new Error("Deriv no respondió a tiempo"))}},12000)})}
+function connect(url){return new Promise((resolve,reject)=>{const my=gen;let opened=false,done=false,w;
+  try{w=new WebSocket(url)}catch(e){return reject(new Error("el navegador bloqueó la conexión"))}
+  ws=w;const fail=m=>{if(done)return;done=true;clearTimeout(tm);try{w.close()}catch(e){};reject(new Error(m))},tm=setTimeout(()=>fail("tiempo agotado"),7000);
+  w.onopen=()=>{if(done)return;opened=true;done=true;clearTimeout(tm);resolve()};
+  w.onerror=()=>fail("conexión rechazada");
+  w.onclose=()=>{if(!opened)fail("conexión cerrada");else if(my===gen)badge("DESCONECTADO",false)};
+  w.onmessage=e=>{if(my!==gen)return;const m=JSON.parse(e.data);
+    if(m.req_id&&pend[m.req_id]){const f=pend[m.req_id];delete pend[m.req_id];f(m)}
+    if(m.msg_type==="ohlc"&&m.ohlc&&candles.length){const o=m.ohlc,c={t:+o.open_time,open:+o.open,high:+o.high,low:+o.low,close:+o.close},last=candles[candles.length-1];
+      if(c.t===last.t){candles[candles.length-1]=c;render()}
+      else if(c.t>last.t){candles.push(c);if(candles.length>520)candles.shift();render();learnIfNew();analyze()}}}})}
+async function loadHistory(sub){const tfk=$("tf").value,q=(g,n)=>({ticks_history:pair.sym,style:"candles",granularity:g,count:n,end:"latest",adjust_start_time:1});
+  const r1=q(TFS[tfk],500);if(sub)r1.subscribe=1;
+  const [m,a,b]=await Promise.all([send(r1),send(q(HT[tfk][0],300)).catch(()=>({})),send(q(HT[tfk][1],300)).catch(()=>({}))]);
   if(m.error)throw new Error(m.error.message||"Deriv devolvió un error");
   if(!m.candles||!m.candles.length)throw new Error("Sin velas para este par (¿mercado cerrado?)");
-  candles=m.candles.map(toC);htf=h&&h.candles?h.candles.map(toC):[];
-  render();badge("DERIV EN VIVO");
-  $("feed").textContent="Velas de "+pair.name+" desde Deriv · "+new Date().toLocaleTimeString();
-}
+  candles=m.candles.map(toC);htf=[a.candles?a.candles.map(toC):[],b.candles?b.candles.map(toC):[]];
+  render();badge("DERIV EN VIVO");$("feed").textContent="Velas de "+pair.name+" desde Deriv · "+new Date().toLocaleTimeString()}
 function stop(){gen++;pend={};if(ws){try{ws.close()}catch(e){}ws=null}}
-async function start(){
-  stop();const my=gen;candles=[];htf=[];reading=null;cal={key:"",pool:[],rows:[]};render();renderLearn();badge("CONECTANDO",false);
-  $("sigDir").textContent="SIN LECTURA";$("sigTxt").textContent="Cargando datos…";$("sigBar").style.width="0";$("sig").className="sig";$("parts").innerHTML="";
+async function start(){stop();const my=gen;candles=[];htf=[[],[]];reading=null;cal={key:"",pool:[],rows:[]};render();renderLearn();badge("CONECTANDO",false);
+  $("sigDir").textContent="SIN LECTURA";$("sigSc").textContent="";$("sigBar").style.width="0";$("sig").className="sig";$("chips").innerHTML="";$("parts").innerHTML="";$("sigTxt").textContent="Cargando datos…";
   const errs=[];
-  for(let i=0;i<ENDPOINTS.length;i++){
-    $("feed").textContent="Conectando con Deriv, servidor "+(i+1)+" de "+ENDPOINTS.length+"…";
-    try{
-      await connect(ENDPOINTS[i]);
-      await loadHistory(true);
-      if(my!==gen)return;
-      learnIfNew();analyze();return;
-    }catch(e){
-      if(my!==gen)return;
-      errs.push("servidor "+(i+1)+": "+e.message);
-      if(ws){ws.onclose=null;try{ws.close()}catch(x){}}
-    }
-  }
+  for(let i=0;i<ENDPOINTS.length;i++){$("feed").textContent="Conectando con Deriv, servidor "+(i+1)+" de "+ENDPOINTS.length+"…";
+    try{await connect(ENDPOINTS[i]);await loadHistory(true);if(my!==gen)return;learnIfNew();analyze();return}
+    catch(e){if(my!==gen)return;errs.push("servidor "+(i+1)+": "+e.message);if(ws){ws.onclose=null;try{ws.close()}catch(x){}}}}
   badge("ERROR DE RED",false);$("sigTxt").textContent="Sin datos";
-  $("feed").textContent="No se pudo cargar. "+errs.join(" · ")+". Ábrelo en Chrome o Safari, no en una vista previa.";
-}
+  $("feed").textContent="No se pudo cargar. "+errs.join(" · ")+". Ábrelo en Chrome o Safari, no en una vista previa."}
 
-/* ---------- Contadores en vivo (cada segundo) ---------- */
-function tick(){
-  const s=TFS[$("tf").value],left=s-Math.floor(Date.now()/1000)%s;
-  $("cd").textContent="Cierre de vela en "+String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
-  const lv=$("lvLeft");
-  if(lv&&reading){
-    const age=Math.floor((Date.now()-reading.t)/1000);
-    lv.textContent="Cierre de vela en "+left+"s · lectura hecha hace "+age+"s"+(age>45?" (vieja: vuelve a leer)":"");
-  }
-}
+/* ---------- Contadores en vivo ---------- */
+function tick(){const s=TFS[$("tf").value],left=s-Math.floor(Date.now()/1000)%s,mm=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
+  $("cd").textContent="Vela nueva en "+mm;
+  if(reading)$("lvLeft").textContent=(reading.ct===(candles[candles.length-1]||{}).t?"Para la vela que cierra en "+mm+": entra al abrir la siguiente":"Lectura vieja: pulsa Leer gráfico ahora")}
 
 /* ---------- Eventos ---------- */
-$("pair").onchange=()=>{pair=PAIRS[+$("pair").value];start()};
-$("tf").onchange=start;
+$("pair").onchange=()=>{pair=PAIRS[+$("pair").value];start()};$("tf").onchange=start;
 $("btnReload").onclick=start;$("btnBt").onclick=backtest;$("btnReg").onclick=register;$("btnRead").onclick=readNow;
+$("news").onchange=()=>{if(candles.length)analyze()};
 $("btnClear").onclick=()=>{log=[];save();renderLog()};
 $("btnReset").onclick=()=>{stats={};lastLearn={};cal={key:"",pool:[],rows:[]};saveStats();learnIfNew();renderLearn()};
-setInterval(()=>{tick();resolve()},1000);
-window.addEventListener("resize",draw);
+setInterval(()=>{tick();resolve()},1000);window.addEventListener("resize",draw);
 renderLog();renderLearn();start();
 </script>
 </body>
