@@ -31,6 +31,7 @@ canvas{width:100%;height:210px;display:block;border-radius:9px;background:#0c121
 .sig{border-radius:10px;padding:14px;text-align:center;background:var(--p2);border:1px solid var(--bd)}
 .sig.up{background:rgba(34,197,139,.12);border-color:rgba(34,197,139,.5);color:var(--up)}
 .sig.dn{background:rgba(240,82,93,.12);border-color:rgba(240,82,93,.5);color:var(--dn)}
+.sig.no{background:rgba(138,152,176,.14);border-color:rgba(138,152,176,.45);color:var(--mu)}
 .sig .d{font-size:1.7rem;font-weight:800}.sig .s{font-size:1.1rem;font-weight:700;color:var(--tx)}
 .sig .mu{color:var(--tx);opacity:.8}
 .bar{height:7px;border-radius:9px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
@@ -149,9 +150,9 @@ function adxCalc(L,n=14){let tr=0,pd=0,md=0,adx=0,cnt=0,res={adx:0,p:0,m:0};
     cnt++;adx=cnt<=n?adx+dx/n:(adx*(n-1)+dx)/n;res={adx,p:P,m:M}}
   return res}
 function pivI(L,k=2){const H=[],Lo=[];for(let i=k;i<L.length-k;i++){let h=1,l=1;for(let j=1;j<=k;j++){if(!(L[i].high>L[i-j].high&&L[i].high>L[i+j].high))h=0;if(!(L[i].low<L[i-j].low&&L[i].low<L[i+j].low))l=0}if(h)H.push(i);if(l)Lo.push(i)}return{H,Lo}}
-function divg(L,s,I){const n=L.length-1,H=I.H.filter(i=>i>=n-45),Lo=I.Lo.filter(i=>i>=n-45);let v=0;
-  if(Lo.length>=2){const a=Lo[Lo.length-2],b=Lo[Lo.length-1];if(n-b<=12&&L[b].low<L[a].low&&s[b]>s[a])v=1}
-  if(H.length>=2){const a=H[H.length-2],b=H[H.length-1];if(n-b<=12&&L[b].high>L[a].high&&s[b]<s[a])v=v?0:-1}
+function divg(L,s,I,win=6){const n=L.length-1,H=I.H.filter(i=>i>=n-45),Lo=I.Lo.filter(i=>i>=n-45);let v=0;
+  if(Lo.length>=2){const a=Lo[Lo.length-2],b=Lo[Lo.length-1];if(n-b<=win&&L[b].low<L[a].low&&s[b]>s[a])v=1}
+  if(H.length>=2){const a=H[H.length-2],b=H[H.length-1];if(n-b<=win&&L[b].high>L[a].high&&s[b]<s[a])v=v?0:-1}
   return v}
 function candlePatterns(a,p,c){const o=[],bd=x=>Math.abs(x.close-x.open),rg=x=>Math.max(1e-9,x.high-x.low),bu=x=>x.close>=x.open,b=bd(c),pb=bd(p),uw=c.high-Math.max(c.open,c.close),lw=Math.min(c.open,c.close)-c.low;
   if(!bu(p)&&bu(c)&&c.open<=p.close&&c.close>=p.open&&b>pb*.9)o.push(["Envolvente alcista",1]);
@@ -164,38 +165,54 @@ function candlePatterns(a,p,c){const o=[],bd=x=>Math.abs(x.close-x.open),rg=x=>M
   if(!o.length&&uw>b*1.8&&uw>rg(c)*.45)o.push(["Rechazo superior",-.6]);
   return o}
 
-/* ---------- Análisis: 7 familias + filtros ---------- */
-function votes(list,live){
-  if(list.length<80)return null;
-  const L=list.slice(-160),n=L.length-1,c=L.map(x=>x.close),px=c[n],last=L[n],tfk=$("tf").value,E=live?n-1:n;
+/* ---------- Análisis ajustado a M1 sobre vela cerrada ---------- */
+function votes(list){
+  if(list.length<81)return null;
+  const closed=list.slice(0,-1);
+  const L=closed.slice(-160),n=L.length-1,c=L.map(x=>x.close),px=c[n],curPx=list[list.length-1].close,last=L[n],tfk=$("tf").value,E=n;
   const e9=ema(c,9),e21=ema(c,21),e50=ema(c,50),h=macdH(c),R=rsiS(c),st=stoch(L),bb=boll(c);
-  const ad=adxCalc(L),A=ad.adx,atr=Math.max(1e-9,atrOf(L,14)),atrL=Math.max(1e-9,atrOf(L,Math.min(100,n))),I=pivI(L),P=Math.max(0,n-100);
+  const ad=adxCalc(L),A=ad.adx,atr=Math.max(1e-9,atrOf(L,14)),atrL=Math.max(1e-9,atrOf(L,Math.min(100,n))),I=pivI(L),P=Math.max(0,n-80);
   const H=I.H.filter(i=>i>=P),Lo=I.Lo.filter(i=>i>=P);
   const sw=H.length>=2&&Lo.length>=2?((L[H[H.length-1]].high>L[H[H.length-2]].high?1:-1)+(L[Lo[Lo.length-1]].low>L[Lo[Lo.length-2]].low?1:-1))/2:0;
   const trS=[sg(e9[n]-e21[n]),sg(px-e50[n]),sg(h[n]),sw,A>18?sg(ad.p-ad.m):0],tr=avg(trS);
+
   const imp=(c[n]-c[n-3])/atr,strong=Math.abs(imp)>2,ce=L[E],pe=L[E-1],lb=Math.abs(ce.close-ce.open),pb0=Math.abs(pe.close-pe.open);
   const wk=imp>0?ce.high-Math.max(ce.open,ce.close):Math.min(ce.open,ce.close)-ce.low;
   const exh=strong&&(lb<pb0*.5||wk>lb*1.2),mo=strong?(exh?-sg(imp)*.7:sg(imp)):clip(imp/2);
-  const g=(x,a,b,c2,d)=>x<=a?1:x<=b?.5:x>=d?-1:x>=c2?-.5:0,pbn=(px-bb.l)/Math.max(1e-9,bb.u-bb.l),dist=(px-e21[n])/atr;
+
+  const g=(x,a,b,c2,d)=>x<=a?1:x<=b?.5:x>=d?-1:x>=c2?-.5:0;
+  const bbW=Math.max(1e-9,bb.u-bb.l),pbn=(px-bb.l)/bbW,dist=(px-e21[n])/atr;
+  const stretchedUp=pbn>.92&&imp>1.2,stretchedDn=pbn<.08&&imp<-1.2;
   const re0=avg([g(R[n],30,38,62,70),g(st,20,30,70,80),g(pbn,.05,.15,.85,.95),g(dist,-2.5,-1.8,1.8,2.5)]);
-  let re=re0*(sg(re0)===sg(c[n]-c[n-1])?1.25:.6);if(exh)re-=sg(imp)*.5;re=clip(re);
-  const dvR=divg(L,R,I),dvM=divg(L,h,I),dv=clip((dvR+dvM)*.7);
+  let re=re0*(sg(re0)===sg(c[n]-c[n-1])?1.25:.6);
+  if(exh)re-=sg(imp)*.5;
+  if(stretchedUp&&re>0)re*=.4;
+  if(stretchedDn&&re<0)re*=.4;
+  re=clip(re);
+
+  const win=tfk==="1min"?6:12;
+  const dvR=divg(L,R,I,win),dvM=divg(L,h,I,win),dv=clip((dvR+dvM)*.6);
+
   const rs=H.map(i=>L[i].high).filter(x=>x>px),sp=Lo.map(i=>L[i].low).filter(x=>x<px);
   const Rr=rs.length?Math.min(...rs):Infinity,Ss=sp.length?Math.max(...sp):-Infinity;
   const nS=Math.max(0,1-(px-Ss)/(atr*1.2)),nR=Math.max(0,1-(Rr-px)/(atr*1.2)),sr=clip(nS-nR);
   const pats=candlePatterns(L[E-2],L[E-1],L[E]),ca=clip(pats.reduce((s,[,v])=>s+(v>0?v*(nS>.3?1.5:nR>.3?.6:1):v*(nR>.3?1.5:nS>.3?.6:1)),0));
-  const ref=live?Date.now()/1000:last.t+TFS[tfk],hs=[];
+
+  const ref=last.t+TFS[tfk],hs=[];
   htf.forEach((arr,j)=>{const hc=arr.filter(x=>x.t+HT[tfk][j]<=ref).slice(-60).map(x=>x.close);
     if(hc.length>=30){const a=ema(hc,9),b=ema(hc,21),k=hc.length-1;hs.push(avg([sg(a[k]-b[k]),sg(px-b[k]),sg(b[k]-b[k-3])]))}});
   const ht=hs.length?avg(hs):0;
+
   const rg30=Math.max(...L.slice(-30).map(x=>x.high))-Math.min(...L.slice(-30).map(x=>x.low));
   const lat=A<20&&rg30/atr<7,ratio=atr/atrL,quiet=ratio<.6,wild=ratio>1.9;
   const tra=L.slice(-60).map((x,i,a)=>i?trOf(x,a[i-1]):0),mt=avg(tra),irr=tra.filter(x=>x>mt*3.5).length>=3;
   const v={tr,mo,re,dv,sr,ht,ca},pos=IND.filter(([id])=>v[id]>.35).length,neg=IND.filter(([id])=>v[id]<-.35).length;
   const contra=(pos>=2&&neg>=2)||(Math.abs(tr)>.5&&Math.abs(ht)>.5&&sg(tr)!==sg(ht));
-  const pen=Math.min(.6,(lat?.2:0)+(quiet?.2:0)+(wild?.25:0)+(irr?.3:0)+(contra?.25:0));
+  const extPen=(stretchedUp&&tr>0)||(stretchedDn&&tr<0)?.15:0;
+  const pen=Math.min(.65,(lat?.2:0)+(quiet?.2:0)+(wild?.25:0)+(irr?.3:0)+(contra?.25:0)+extPen);
   const rm={tr:lat?.5:A>=25?1.3:1,ht:lat?.8:1,re:lat?1.4:A>=25?.7:1,sr:lat?1.3:1};
-  return{v,rm,pen,A,fl:{lat,quiet,wild,irr,contra,imp:strong&&!exh,exh},
+
+  return{v,rm,pen,A,curPx,fl:{lat,quiet,wild,irr,contra,imp:strong&&!exh,exh},
     note:{tr:`EMA${ar(trS[0])} E50${ar(trS[1])} MACD${ar(trS[2])} Estr${ar(trS[3])} · ADX ${A.toFixed(0)}`,mo:`${imp.toFixed(1)} ATR en 3 velas`,re:`RSI ${R[n].toFixed(0)} · a ${dist.toFixed(1)} ATR de EMA21`,
       dv:`RSI ${ar(dvR)} MACD ${ar(dvM)}`,sr:nS>.3&&nS>nR?"cerca de soporte":nR>.3?"cerca de resistencia":"entre niveles",
       ht:hs.length?hs.map(x=>ar(sg(x))).join(" "):"sin datos",ca:pats.length?pats.map(x=>x[0]).join(", "):"sin patrón"}};
@@ -208,7 +225,7 @@ function score(ev,k){let s=0,t=0;IND.forEach(([id])=>{const w=BASE[id]*(ev.rm[id
 function learn(){const list=candles.slice(0,-1);if(list.length<160)return;
   const k=curKey(),split=Math.floor(list.length*.6),S=stats[k]=stats[k]||{};
   IND.forEach(([id])=>{S[id]=S[id]||{};S[id].hw=0;S[id].ht=0});
-  for(let i=80;i<split;i++){const ev=votes(list.slice(0,i+1),false);if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;
+  for(let i=80;i<split;i++){const ev=votes(list.slice(0,i+1));if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;
     IND.forEach(([id])=>{const q=vs(ev.v[id]);if(!q)return;S[id].ht++;if(q===o)S[id].hw++})}
   saveStats()}
 function learnIfNew(){if(candles.length<3)return;const k=curKey(),t=candles[candles.length-2].t;if(lastLearn[k]===t)return;lastLearn[k]=t;learn();renderLearn()}
@@ -226,41 +243,58 @@ function renderDiag(){const tf=$("tf").value,S=ctxS[tf]||{},be=100/(100+pair.pay
     const ef=k==="all"?"—":x.t>=8?(cf(x)>=1?"+":"")+Math.round((cf(x)-1)*100)+"%":"faltan "+(8-x.t);
     return `<tr><td>${CL[k]||k}</td><td>${x.t}</td><td class="${wr>be+.02?"u":wr<be?"d":"n"}">${(wr*100).toFixed(0)}%</td><td>${ef}</td></tr>`}).join("")+`</table><div class="mu" style="margin-top:6px">Rojo = por debajo del equilibrio. Solo cuenta lo que marcas como Ganada o Perdida en ${$("tf").selectedOptions[0].text.split(" ·")[0]}.</div>`}
 
-/* ---------- Puntuación 0-100 relativa a las últimas ~200 velas ---------- */
-const strOf=s=>{const a=Math.abs(s),p=cal.pool;if(p.length<30)return Math.min(100,Math.round(a*250));let i=0;while(i<p.length&&p[i]<=a)i++;return Math.round(i/p.length*100)};
+/* ---------- Puntuación 0-100 honesta ---------- */
+function strOf(s,wrHist=null,bePct=53){
+  const a=Math.abs(s),p=cal.pool;
+  let pct=p.length<30?Math.min(100,Math.round(a*250)):(()=>{let i=0;while(i<p.length&&p[i]<=a)i++;return Math.round(i/p.length*100)})();
+  if(wrHist!==null&&wrHist<bePct/100){
+    pct=Math.min(pct,54);
+  }
+  return pct;
+}
 const bkt=x=>x>=66?2:x>=33?1:0;
 function calibrate(){const list=candles.slice(0,-1),k=curKey();
   if(list.length<160){cal={key:"",pool:[],rows:[]};return}
   const sig=k+"|"+list[list.length-1].t;if(cal.key===sig)return;
   const r=[];
-  for(let i=Math.max(80,list.length-221);i<list.length-1;i++){const ev=votes(list.slice(0,i+1),false);if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;const s=score(ev,k);r.push([Math.abs(s),dirOf(s)===o?1:0,ev.pen])}
+  for(let i=Math.max(80,list.length-221);i<list.length-1;i++){const ev=votes(list.slice(0,i+1));if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;const s=score(ev,k);r.push([Math.abs(s),dirOf(s)===o?1:0,ev.pen])}
   cal={key:sig,pool:r.map(x=>x[0]).sort((a,b)=>a-b),rows:[]};
   cal.rows=r.map(x=>[Math.round(strOf(x[0])*(1-x[2])),x[1]])}
 function hitRate(sc){const x=cal.rows.filter(q=>bkt(q[0])===bkt(sc));return x.length>=15?{n:x.length,wr:x.reduce((s,q)=>s+q[1],0)/x.length}:null}
 
 /* ---------- Lectura en vivo ---------- */
 function analyze(){
-  const ev=votes(candles,true);
-  if(!ev){reading=null;$("sigDir").textContent="SIN DATOS";$("sigSc").textContent="";$("sigTxt").textContent="Aún no hay suficientes velas (80+). Pulsa Recargar.";$("chips").innerHTML="";$("sigBar").style.width="0";$("sig").className="sig";$("parts").innerHTML="";return}
+  const ev=votes(candles);
+  if(!ev){reading=null;$("sigDir").textContent="SIN DATOS";$("sigSc").textContent="";$("sigTxt").textContent="Aún no hay suficientes velas (81+). Pulsa Recargar.";$("chips").innerHTML="";$("sigBar").style.width="0";$("sig").className="sig";$("parts").innerHTML="";return}
   calibrate();
-  const k=curKey(),tfk=$("tf").value,s=score(ev,k),d=s>0?1:s<0?-1:(ev.v.mo>=0?1:-1),newsPen=$("news").checked?.4:0;
-  const sc0=Math.round(strOf(s)*(1-Math.min(.6,ev.pen+newsPen))),F=ev.fl,cx=[],hr0=new Date().getUTCHours();
+  const k=curKey(),tfk=$("tf").value,s=score(ev,k),newsPen=$("news").checked?.4:0,F=ev.fl,cx=[],hr0=new Date().getUTCHours();
   if(F.lat)cx.push("lat");if(F.quiet)cx.push("quiet");if(F.wild)cx.push("wild");if(F.irr)cx.push("irr");if(F.contra)cx.push("contra");if($("news").checked)cx.push("news");
-  if(ev.A>=25)cx.push("trend");else if(ev.A<20)cx.push("rango");if(sc0<35)cx.push("weak");cx.push(hr0<7?"s_asia":hr0<13?"s_eur":hr0<21?"s_ny":"s_noche");
-  const adj=adjFor(cx,tfk),sc=clip(Math.round(sc0*adj),0,100),hr=hitRate(sc),be=100/(100+pair.pay)*100;
-  const agree=IND.filter(([id])=>vs(ev.v[id])===d).length,against=IND.filter(([id])=>vs(ev.v[id])===-d).length,ch=[];
-  if(F.lat)ch.push("Mercado lateral");if(F.quiet)ch.push("Volatilidad baja");if(F.wild)ch.push("Volatilidad anormal");if(F.irr)ch.push("Activo irregular");if(F.contra)ch.push("Señales contradictorias");if($("news").checked)ch.push("Noticia fuerte");if(sc<35)ch.push("Señal débil");
-  const price=candles[candles.length-1].close;
+  if(ev.A>=25)cx.push("trend");else if(ev.A<20)cx.push("rango");cx.push(hr0<7?"s_asia":hr0<13?"s_eur":hr0<21?"s_ny":"s_noche");
+
+  const prelimSc=Math.round(strOf(s)*adjFor(cx,tfk)*(1-Math.min(.65,ev.pen+newsPen)));
+  const hr=hitRate(prelimSc),be=100/(100+pair.pay)*100;
+  const sc0=strOf(s,hr?hr.wr:null,be);
+  if(sc0<35)cx.push("weak");
+  const adj=adjFor(cx,tfk),sc=clip(Math.round(sc0*adj*(1-Math.min(.65,ev.pen+newsPen))),0,100);
+  const hrFinal=hitRate(sc);
+
+  const noTrade=Math.abs(s)<.06||sc<55||(hrFinal!==null&&hrFinal.wr<be/100);
+  const d=s>=0?1:-1;
+  const price=ev.curPx;
   reading={dir:d,sc,v:ev.v,price,n:++readN,t:Date.now(),ct:candles[candles.length-1].t,ctx:cx};
-  $("sig").className="sig "+(d>0?"up":"dn");
-  $("sigDir").textContent=d>0?"SUBE ▲":"BAJA ▼";
+
+  const agree=IND.filter(([id])=>vs(ev.v[id])===d).length,against=IND.filter(([id])=>vs(ev.v[id])===-d).length,ch=[];
+  if(F.lat)ch.push("Mercado lateral");if(F.quiet)ch.push("Volatilidad baja");if(F.wild)ch.push("Volatilidad anormal");if(F.irr)ch.push("Activo irregular");if(F.contra)ch.push("Señales contradictorias");if($("news").checked)ch.push("Noticia fuerte");if(sc<55)ch.push("Puntaje bajo para M1");if(hrFinal&&hrFinal.wr<be/100)ch.push("Bajo equilibrio");
+
+  $("sig").className="sig "+(noTrade?"no":d>0?"up":"dn");
+  $("sigDir").textContent=noTrade?"NO OPERAR":(d>0?"SUBE ▲":"BAJA ▼");
   $("sigSc").textContent=sc+" / 100";
   $("sigBar").style.width=Math.max(4,sc)+"%";
-  $("sigTxt").innerHTML=`Lectura #${readN} · ${new Date().toLocaleTimeString()} · precio ${price.toFixed(pair.dec)}<br>`+(hr?`Con señales así acertó <b>${(hr.wr*100).toFixed(0)}%</b> (${hr.n} velas · equilibrio ${be.toFixed(0)}%)<br>`:"")+`${agree} familias a favor · ${against} en contra`;
+  $("sigTxt").innerHTML=`Lectura #${readN} · ${new Date().toLocaleTimeString()} · precio ${price.toFixed(pair.dec)}<br>`+(hrFinal?`Con señales así acertó <b>${(hrFinal.wr*100).toFixed(0)}%</b> (${hrFinal.n} velas · equilibrio ${be.toFixed(0)}%)<br>`:"")+`${agree} familias a favor · ${against} en contra`;
   $("chips").innerHTML=ch.map(x=>`<span class="chip">${x}</span>`).join("")+(F.imp?'<span class="chip i">Impulso fuerte</span>':"")+(F.exh?'<span class="chip i">Agotamiento</span>':"")+(Math.abs(adj-1)>=.05?`<span class="chip i">Ajuste aprendido ${adj>1?"+":""}${Math.round((adj-1)*100)}%</span>`:"");
   $("parts").innerHTML=IND.map(([id,nm])=>{const v=ev.v[id],a=accOf(k,id),q=vs(v);
     return `<div class="it"><span>${nm}<br><span class="mu">${ev.note[id]}<br>peso ${(BASE[id]*(ev.rm[id]||1)*weightOf(k,id)).toFixed(2)} · acierto ${(a.acc*100).toFixed(0)}%</span></span><span class="${q>0?"u":q<0?"d":"n"}">${q>0?"SUBE":q<0?"BAJA":"Neutral"}<br><span class="mu">${v>=0?"+":""}${(v*100).toFixed(0)}</span></span></div>`}).join("");
-  $("msg").textContent="";tick()}
+  $("msg").textContent=noTrade?"Filtro M1 activo: evita entrar cuando el puntaje o el acierto histórico no superan el equilibrio.":"";tick()}
 
 async function readNow(){
   const b=$("btnRead");b.disabled=true;b.textContent="Actualizando y analizando…";
@@ -277,7 +311,7 @@ async function readNow(){
 function btData(){const list=candles.slice(0,-1);if(list.length<160)return null;
   learn();calibrate();
   const k=curKey(),split=Math.floor(list.length*.6),sc=[];
-  for(let i=split;i<list.length-1;i++){const ev=votes(list.slice(0,i+1),false);if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;const s=score(ev,k);sc.push([Math.round(strOf(s)*(1-ev.pen)),dirOf(s)===o?1:0])}
+  for(let i=split;i<list.length-1;i++){const ev=votes(list.slice(0,i+1));if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;const s=score(ev,k);sc.push([Math.round(strOf(s)*(1-ev.pen)),dirOf(s)===o?1:0])}
   return sc}
 function backtest(){const sc=btData();
   if(!sc){$("btOut").textContent="Aún no hay suficientes velas. Espera a que cargue.";return}
