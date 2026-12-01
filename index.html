@@ -35,7 +35,7 @@ canvas{width:100%;height:250px;display:block;border-radius:9px;background:#0c121
 .sig .d{font-size:1.4rem;font-weight:800}
 .bar{height:7px;border-radius:9px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:currentColor;transition:width .25s}
-.list{display:flex;flex-direction:column;gap:5px;margin-top:10px;max-height:260px;overflow-y:auto}
+.list{display:flex;flex-direction:column;gap:5px;margin-top:10px;max-height:340px;overflow-y:auto}
 .it{display:flex;justify-content:space-between;gap:8px;background:var(--p2);padding:6px 9px;border-radius:8px;font-size:.78rem}
 .u{color:var(--up);font-weight:700}.d{color:var(--dn);font-weight:700}.n{color:var(--mu)}
 table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums}
@@ -89,7 +89,7 @@ th{color:var(--mu);font-weight:600}
 
 <div class="card">
   <div class="row"><h2 style="margin:0">Aprendizaje automático</h2><button class="ghost" id="btnReset" style="width:auto;padding:5px 10px;font-size:.72rem">Reiniciar</button></div>
-  <div class="mu" style="margin:4px 0 8px">Se actualiza solo con cada vela cerrada y con cada operación registrada. Los indicadores que aciertan más pesan más (por par y temporalidad).</div>
+  <div class="mu" style="margin:4px 0 8px">Se actualiza solo con cada vela cerrada y con cada operación registrada. Las familias que aciertan más pesan más (por par y temporalidad).</div>
   <div id="learnOut"></div>
 </div>
 
@@ -117,24 +117,28 @@ const PAIRS=[
 ["BTC/USD","cryBTCUSD",85,2],["Volatility 50 (24/7)","R_50",90,4],["Volatility 100 (24/7)","R_100",90,2]
 ].map(p=>({name:p[0],sym:p[1],pay:p[2],dec:p[3]}));
 const TFS={"1min":60,"5min":300,"15min":900};
-const MTF={"1min":5,"5min":3,"15min":4};
+const HTFG={"1min":300,"5min":900,"15min":3600};
 const ENDPOINTS=["wss://api.derivws.com/trading/v1/options/ws/public","wss://ws.derivws.com/websockets/v3?app_id=1089","wss://ws.binaryws.com/websockets/v3?app_id=1089"];
-const IND=[["ema","EMA 9 vs EMA 21"],["e50","Precio vs EMA 50"],["macd","MACD"],["adx","ADX / +DI −DI"],["st","Supertrend (10,3)"],["rsi","RSI (14)"],["sto","Estocástico (14)"],["cci","CCI (20)"],["bol","Bollinger (20,2)"],["sr","Soporte / Resistencia"],["mtf","Marco de tiempo mayor"],["pat","Patrón de velas"]];
+const IND=[["tr","Tendencia"],["mo","Momentum corto"],["re","Reversión en extremos"],["st","Estructura (soporte/resistencia)"],["ca","Velas en contexto"],["ht","Marco de tiempo mayor"]];
+const BASE={tr:1.2,mo:1,re:1,st:1,ca:.8,ht:1.2};
 const $=id=>document.getElementById(id);
 const cv=$("cv"),ctx=cv.getContext("2d");
-let pair=PAIRS[0],candles=[],ws=null,gen=0,reqId=0,pend={},log=[],stats={},reading=null,readN=0,firstRead=true,lastLearn={};
+let pair=PAIRS[0],candles=[],htf=[],ws=null,gen=0,reqId=0,pend={},log=[],stats={},reading=null,readN=0,lastLearn={};
 try{log=JSON.parse(localStorage.getItem("fx_log_d")||"[]")}catch(e){}
-try{stats=JSON.parse(localStorage.getItem("fx_stats_d3")||"{}")}catch(e){}
+try{stats=JSON.parse(localStorage.getItem("fx_stats_d4")||"{}")}catch(e){}
 PAIRS.forEach((p,i)=>{const o=document.createElement("option");o.value=i;o.textContent=p.name+" ("+p.pay+"%)";$("pair").appendChild(o)});
 const keyOf=(p,tf)=>p+"|"+tf, curKey=()=>keyOf(pair.sym,$("tf").value);
-const saveStats=()=>{try{localStorage.setItem("fx_stats_d3",JSON.stringify(stats))}catch(e){}};
+const saveStats=()=>{try{localStorage.setItem("fx_stats_d4",JSON.stringify(stats))}catch(e){}};
 
-/* ---------- Indicadores ---------- */
-const sg=x=>x>0?1:x<0?-1:0;
+/* ---------- Herramientas ---------- */
+const sg=x=>x>0?1:x<0?-1:0, vs=x=>Math.abs(x)<.15?0:sg(x);
+const clip=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x));
+const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const ar=x=>x>0?"↑":x<0?"↓":"·";
 const ema=(v,n)=>{const k=2/(n+1),o=[v[0]];for(let i=1;i<v.length;i++)o.push(v[i]*k+o[i-1]*(1-k));return o};
 function rsi(c,n=14){let g=0,l=0;for(let i=c.length-n;i<c.length;i++){const d=c[i]-c[i-1];d>=0?g+=d:l-=d}return l===0?100:100-100/(1+g/l)}
 function boll(c,n=20){const s=c.slice(-n),m=s.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(s.reduce((a,b)=>a+(b-m)**2,0)/n);return{u:m+2*sd,m,l:m-2*sd}}
-function macd(c){const a=ema(c,12),b=ema(c,26),m=c.map((_,i)=>a[i]-b[i]),s=ema(m,9),n=c.length-1;return m[n]-s[n]}
+function macdH(c){const a=ema(c,12),b=ema(c,26),m=c.map((_,i)=>a[i]-b[i]),s=ema(m,9);return m.map((x,i)=>x-s[i])}
 function stoch(L,n=14){const s=L.slice(-n),hi=Math.max(...s.map(x=>x.high)),lo=Math.min(...s.map(x=>x.low));return(L[L.length-1].close-lo)/Math.max(1e-9,hi-lo)*100}
 function cci(L,n=20){const s=L.slice(-n).map(x=>(x.high+x.low+x.close)/3),m=s.reduce((a,b)=>a+b,0)/n,md=s.reduce((a,b)=>a+Math.abs(b-m),0)/n;return(s[n-1]-m)/Math.max(1e-9,.015*md)}
 const trOf=(c,p)=>Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close));
@@ -161,8 +165,13 @@ function supertrend(L,n=10,mult=3){
   }
   return dir;
 }
-
-/* ---------- Patrones de velas ---------- */
+function pivs(L,k=3){
+  const H=[],Lo=[];
+  for(let i=k;i<L.length-k;i++){let h=true,l=true;
+    for(let j=1;j<=k;j++){if(!(L[i].high>L[i-j].high&&L[i].high>L[i+j].high))h=false;if(!(L[i].low<L[i-j].low&&L[i].low<L[i+j].low))l=false}
+    if(h)H.push(L[i].high);if(l)Lo.push(L[i].low)}
+  return{H,Lo};
+}
 function candlePatterns(a,p,c){
   const out=[],bd=x=>Math.abs(x.close-x.open),rg=x=>Math.max(1e-9,x.high-x.low),bull=x=>x.close>=x.open;
   const body=bd(c),pb=bd(p),uw=c.high-Math.max(c.open,c.close),lw=Math.min(c.open,c.close)-c.low;
@@ -182,43 +191,62 @@ function candlePatterns(a,p,c){
   return out;
 }
 
-/* ---------- Voto de cada indicador (con filtro de régimen por ADX) ---------- */
-function votes(list){
+/* ---------- Análisis profesional: 6 familias, régimen y confluencia ---------- */
+/* forming=true cuando la última vela todavía se está formando (lectura en vivo) */
+function votes(list,forming){
   if(list.length<60)return null;
-  const L=list.slice(-120),c=L.map(x=>x.close),n=L.length-1,last=L[n],px=last.close;
-  const e9=ema(c,9),e21=ema(c,21),e50=ema(c,50),r=rsi(c),st=stoch(L),bb=boll(c),cc=cci(L),ad=adxCalc(L),atr=atrOf(L,14);
-  const pat=candlePatterns(L[n-2],L[n-1],last),P=Math.max(-1,Math.min(1,pat.reduce((s,x)=>s+x[1],0)));
-  /* soportes y resistencias por pivotes */
-  const seg=L.slice(-60);let sup=-Infinity,res=Infinity;
-  for(let i=2;i<seg.length-3;i++){const s=seg[i];
-    if(s.high>px&&s.high>seg[i-1].high&&s.high>seg[i-2].high&&s.high>seg[i+1].high&&s.high>seg[i+2].high)res=Math.min(res,s.high);
-    if(s.low<px&&s.low<seg[i-1].low&&s.low<seg[i-2].low&&s.low<seg[i+1].low&&s.low<seg[i+2].low)sup=Math.max(sup,s.low)}
-  const nearS=px-sup<atr*.6,nearR=res-px<atr*.6,srv=nearS&&!nearR?1:nearR&&!nearS?-1:0;
-  /* marco de tiempo mayor: agrupa velas y compara EMA 9/21 */
-  const f=MTF[$("tf").value]||5,big=list.slice(-400),agg=[];
-  for(let j=big.length-1;j>=0;j-=f)agg.push(big[j].close);
-  agg.reverse();let mt=0;
-  if(agg.length>=25){const a9=ema(agg,9),a21=ema(agg,21),k=agg.length-1;mt=sg(a9[k]-a21[k])}
-  /* régimen: ADX>=25 tendencia (votan los de tendencia), ADX<20 rango (votan los osciladores), entre 20 y 25 votan todos */
-  const trendM=ad.adx>=25,rangeM=ad.adx<20,gT=rangeM?0:1,gO=trendM?0:1;
-  return{v:{ema:gT*sg(e9[n]-e21[n]),e50:gT*sg(px-e50[n]),macd:gT*sg(macd(c)),adx:ad.adx>20?sg(ad.p-ad.m):0,st:gT*supertrend(L),
-    rsi:gO*(r<30?1:r>70?-1:0),sto:gO*(st<20?1:st>80?-1:0),cci:gO*(cc<-100?1:cc>100?-1:0),bol:gO*(px<=bb.l?1:px>=bb.u?-1:0),sr:srv,mtf:gT*mt,pat:P},
-    note:{rsi:r.toFixed(0),sto:st.toFixed(0),cci:cc.toFixed(0),adx:ad.adx.toFixed(0)+(trendM?" · tendencia":rangeM?" · rango":" · mixto"),sr:srv>0?"cerca de soporte":srv<0?"cerca de resistencia":"entre niveles",pat:pat.map(x=>x[0]).join(", ")||"sin patrón"}};
+  const L=list.slice(-150),Lc=forming?L.slice(0,-1):L,c=L.map(x=>x.close),n=L.length-1,last=L[n],px=last.close;
+  const e9=ema(c,9),e21=ema(c,21),e50=ema(c,50),h=macdH(c),r=rsi(c),st=stoch(L),bb=boll(c),cc=cci(L);
+  const ad=adxCalc(Lc),atr=Math.max(1e-9,atrOf(Lc,14)),pv=pivs(Lc.slice(-100)),A=ad.adx;
+  /* 1. Tendencia */
+  let sw=0;if(pv.H.length>=2&&pv.Lo.length>=2){const H=pv.H,Lo=pv.Lo;sw=((H[H.length-1]>H[H.length-2]?1:-1)+(Lo[Lo.length-1]>Lo[Lo.length-2]?1:-1))/2}
+  const trS=[sg(e9[n]-e21[n]),sg(px-e50[n]),sg(h[n]),supertrend(Lc),sw,A>18?sg(ad.p-ad.m):0];
+  const tr=avg(trS);
+  /* 2. Momentum corto */
+  const moS=[sg(e9[n]-e9[n-3]),(sg(c[n]-c[n-1])+sg(c[n-1]-c[n-2])+sg(c[n-2]-c[n-3]))/3,sg(h[n]-h[n-1])];
+  const mo=avg(moS);
+  /* 3. Reversión en extremos (graduada) + agotamiento */
+  const g=(x,a,b,c2,d)=>x<=a?1:x<=b?.5:x>=d?-1:x>=c2?-.5:0;
+  const pb=(px-bb.l)/Math.max(1e-9,bb.u-bb.l),dist=(px-e21[n])/atr;
+  const re0=avg([g(r,30,38,62,70),g(st,20,30,70,80),g(cc,-100,-60,60,100),g(pb,.05,.15,.85,.95),g(dist,-2.5,-1.8,1.8,2.5)]);
+  const re=re0===0?0:clip(re0*(sg(re0)===sg(c[n]-c[n-1])?1.25:.6)); /* solo se refuerza si la vela ya gira a favor */
+  /* 4. Estructura: soportes y resistencias */
+  const resL=pv.H.filter(x=>x>px),supL=pv.Lo.filter(x=>x<px);
+  const R=resL.length?Math.min(...resL):Infinity,S=supL.length?Math.max(...supL):-Infinity;
+  const nearS=Math.max(0,1-(px-S)/(atr*1.2)),nearR=Math.max(0,1-(R-px)/(atr*1.2)),stV=clip(nearS-nearR);
+  /* 5. Velas en contexto (solo velas cerradas) */
+  const m=Lc.length,pats=candlePatterns(Lc[m-3],Lc[m-2],Lc[m-1]);
+  const ca=clip(pats.reduce((s,[,v])=>s+(v>0?v*(nearS>.3?1.5:nearR>.3?.6:1):v*(nearR>.3?1.5:nearS>.3?.6:1)),0));
+  /* 6. Marco de tiempo mayor real (solo velas ya cerradas) */
+  const tfk=$("tf").value,tRef=forming?last.t:last.t+TFS[tfk];
+  const hc=htf.filter(x=>x.t+HTFG[tfk]<=tRef).slice(-80).map(x=>x.close);
+  let ht=0,hS=[0,0,0];
+  if(hc.length>=30){const h9=ema(hc,9),h21=ema(hc,21),k=hc.length-1;hS=[sg(h9[k]-h21[k]),sg(px-h21[k]),sg(h21[k]-h21[k-3])];ht=avg(hS)}
+  /* régimen: modula el peso de cada familia sin apagarla */
+  const reg=A>=25?"tendencia":A<18?"rango":"mixto";
+  const rm={tr:A>=25?1.4:A<18?.6:1,re:(A>=25?.6:A<18?1.4:1)*(Math.abs(dist)>2.5?1.5:1)};
+  return{reg,adx:A,rm,v:{tr,mo,re,st:stV,ca,ht},
+    note:{tr:`EMA${ar(trS[0])} EMA50${ar(trS[1])} MACD${ar(trS[2])} ST${ar(trS[3])} Estr${ar(trS[4])} DI${ar(trS[5])}`,
+      mo:`pend${ar(moS[0])} velas ${ar(moS[1])} hist${ar(moS[2])}`,
+      re:`RSI ${r.toFixed(0)} · Est ${st.toFixed(0)} · CCI ${cc.toFixed(0)} · dist ${dist.toFixed(1)} ATR`,
+      st:nearS>.3&&nearS>nearR?"cerca de soporte":nearR>.3?"cerca de resistencia":"entre niveles",
+      ca:pats.length?pats.map(x=>x[0]).join(", "):"sin patrón",
+      ht:hc.length>=30?`EMA${ar(hS[0])} precio${ar(hS[1])} pend${ar(hS[2])}`:"sin datos"}};
 }
 
 /* ---------- Aprendizaje ---------- */
 function accOf(k,id){const x=(stats[k]||{})[id]||{},t=(x.ht||0)+(x.rt||0),w=(x.hw||0)+(x.rw||0);return{acc:(w+5)/(t+10),n:t,real:x.rt||0}}
 const weightOf=(k,id)=>Math.max(.05,1+(accOf(k,id).acc-.5)*8);
-function score(v,k){let s=0,t=0;IND.forEach(([id])=>{const w=weightOf(k,id);s+=w*v[id];t+=w});return s/t}
-const dirOf=s=>s>=0?1:-1, strOf=s=>Math.min(100,Math.round(Math.abs(s)*200));
+function score(ev,k){let s=0,t=0;IND.forEach(([id])=>{const w=BASE[id]*(ev.rm[id]||1)*weightOf(k,id);s+=w*ev.v[id];t+=w});return s/t}
+const dirOf=s=>s>=0?1:-1, strOf=s=>Math.min(100,Math.round(Math.abs(s)*140));
 function learn(){
   const list=candles.slice(0,-1);if(list.length<150)return;
   const k=curKey(),split=Math.floor(list.length*.6),S=stats[k]=stats[k]||{};
   IND.forEach(([id])=>{S[id]=S[id]||{};S[id].hw=0;S[id].ht=0});
   for(let i=60;i<split;i++){
-    const ev=votes(list.slice(0,i+1));if(!ev)continue;
+    const ev=votes(list.slice(0,i+1),false);if(!ev)continue;
     const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;
-    IND.forEach(([id])=>{const v=ev.v[id];if(!v)return;S[id].ht++;if(sg(v)===o)S[id].hw++});
+    IND.forEach(([id])=>{const v=vs(ev.v[id]);if(!v)return;S[id].ht++;if(v===o)S[id].hw++});
   }
   saveStats();
 }
@@ -230,33 +258,33 @@ function learnIfNew(){
 }
 function renderLearn(){
   const k=curKey();
-  $("learnOut").innerHTML=`<table><tr><th>Indicador</th><th>Acierto</th><th>Peso</th><th>Muestras</th></tr>`+
+  $("learnOut").innerHTML=`<table><tr><th>Familia</th><th>Acierto</th><th>Peso</th><th>Muestras</th></tr>`+
   IND.map(([id,nm])=>{const a=accOf(k,id),w=weightOf(k,id);
     return `<tr><td>${nm}</td><td class="${a.acc>.52?"u":a.acc<.48?"d":"n"}">${(a.acc*100).toFixed(1)}%</td><td>${w.toFixed(2)}</td><td>${a.n} <span class="mu">(${a.real} reales)</span></td></tr>`}).join("")+`</table>`;
 }
 
 /* ---------- Lectura manual (siempre da dirección) ---------- */
 function analyze(){
-  const ev=votes(candles);
+  const ev=votes(candles,true);
   if(!ev){reading=null;$("sigDir").textContent="SIN DATOS";$("sigTxt").textContent="Aún no hay suficientes velas (60+). Pulsa Recargar.";$("sigBar").style.width="0";$("sig").className="sig";$("parts").innerHTML="";return}
-  const k=curKey(),s=score(ev.v,k),d=dirOf(s),str=strOf(s),price=candles[candles.length-1].close;
-  let agree=0,against=0,neutral=0;
-  IND.forEach(([id])=>{const v=sg(ev.v[id]);if(v===d)agree++;else if(v===-d)against++;else neutral++});
-  reading={dir:d,score:s,str,v:ev.v,price,n:++readN};
+  const k=curKey(),s=score(ev,k),d=s>0?1:s<0?-1:(ev.v.mo>=0?1:-1),str=strOf(s),price=candles[candles.length-1].close;
+  let agree=0,against=0;
+  IND.forEach(([id])=>{const v=vs(ev.v[id]);if(v===d)agree++;else if(v===-d)against++});
+  const tf=TFS[$("tf").value],left=tf-Math.floor(Date.now()/1000)%tf;
+  reading={dir:d,score:s,str,v:ev.v,price,n:++readN,t:Date.now()};
   $("sig").className="sig "+(d>0?"up":"dn");
   $("sigDir").textContent=d>0?"SUBE (CALL)":"BAJA (PUT)";
-  $("sigTxt").textContent=`Lectura #${readN} · ${new Date().toLocaleTimeString()} · precio ${price.toFixed(pair.dec)} · fuerza ${str}% (${str<20?"débil":str<40?"media":"fuerte"}) · ${agree} a favor, ${against} en contra, ${neutral} neutrales`;
+  $("sigTxt").textContent=`Lectura #${readN} · ${new Date().toLocaleTimeString()} · precio ${price.toFixed(pair.dec)} · fuerza ${str}% (${str<20?"débil":str<40?"media":"fuerte"}) · mercado en ${ev.reg} (ADX ${ev.adx.toFixed(0)}) · ${agree} familias a favor, ${against} en contra · vela en curso: quedan ${left}s`;
   $("sigBar").style.width=Math.max(4,str)+"%";
   $("parts").innerHTML=IND.map(([id,nm])=>{
-    const v=ev.v[id],a=accOf(k,id),extra=ev.note[id]?" · "+ev.note[id]:"";
-    return `<div class="it"><span>${nm}<span class="mu">${extra}</span><br><span class="mu">peso ${weightOf(k,id).toFixed(2)} · acierto ${(a.acc*100).toFixed(0)}%</span></span><span class="${v>0?"u":v<0?"d":"n"}">${v>0?"SUBE":v<0?"BAJA":"Neutral"}</span></div>`}).join("");
+    const v=ev.v[id],a=accOf(k,id),q=vs(v);
+    return `<div class="it"><span>${nm}<br><span class="mu">${ev.note[id]}<br>peso ${(BASE[id]*(ev.rm[id]||1)*weightOf(k,id)).toFixed(2)} · acierto ${(a.acc*100).toFixed(0)}%</span></span><span class="${q>0?"u":q<0?"d":"n"}">${q>0?"SUBE":q<0?"BAJA":"Neutral"}<br><span class="mu">${v>=0?"+":""}${(v*100).toFixed(0)}</span></span></div>`}).join("");
 }
 async function readNow(){
   const b=$("btnRead");b.disabled=true;b.textContent="Leyendo datos nuevos…";
   try{
-    if(!ws||ws.readyState!==1){await start();}
-    else{await loadHistory(false)}
-    learnIfNew();analyze();
+    if(!ws||ws.readyState!==1){await start()}
+    else{await loadHistory(false);learnIfNew();analyze()}
   }catch(e){$("feed").textContent="Error: "+e.message;badge("ERROR",false)}
   finally{b.disabled=false;b.textContent="📊 Leer gráfico ahora"}
 }
@@ -268,8 +296,8 @@ function backtest(){
   learn();renderLearn();
   const k=curKey(),split=Math.floor(list.length*.6),sc=[];
   for(let i=split;i<list.length-1;i++){
-    const ev=votes(list.slice(0,i+1));if(!ev)continue;
-    const nx=list[i+1];sc.push([score(ev.v,k),nx.close>nx.open?1:nx.close<nx.open?-1:0]);
+    const ev=votes(list.slice(0,i+1),false);if(!ev)continue;
+    const nx=list[i+1];sc.push([score(ev,k),nx.close>nx.open?1:nx.close<nx.open?-1:0]);
   }
   const be=100/(100+pair.pay),buckets=[["Todas",0,101],["Débil (0–20%)",0,20],["Media (20–40%)",20,40],["Fuerte (40%+)",40,101]];
   const rows=buckets.map(([name,a,b])=>{
@@ -315,17 +343,20 @@ function draw(){
 const save=()=>{try{localStorage.setItem("fx_log_d",JSON.stringify(log.slice(0,200)))}catch(e){}};
 function register(){
   if(!reading){$("sigTxt").textContent="Primero pulsa “Leer gráfico ahora”.";return}
+  if(Date.now()-reading.t>45000){$("sigTxt").textContent="La lectura tiene más de 45 s. Pulsa “Leer gráfico ahora” otra vez.";return}
   const tf=TFS[$("tf").value];
   log.unshift({pair:pair.sym,name:pair.name,pay:pair.pay,tf:$("tf").value,dir:reading.dir,str:reading.str,v:reading.v,entry:candles[candles.length-1].close,dec:pair.dec,t:Date.now(),exp:Date.now()+tf*1000,res:null});
   save();renderLog();
 }
 function resolve(){
   if(!candles.length)return;let ch=false;
-  log.forEach(o=>{if(o.res||Date.now()<o.exp||o.pair!==pair.sym)return;
+  log.forEach(o=>{if(o.res||Date.now()<o.exp)return;
+    if(Date.now()>o.exp+30000){o.res="nodata";ch=true;return}
+    if(o.pair!==pair.sym)return;
     const p=candles[candles.length-1].close;o.res=p===o.entry?"empate":(p>o.entry)===(o.dir>0)?"win":"loss";ch=true;
     if(o.res!=="empate"&&o.v){
       const actual=p>o.entry?1:-1,k=keyOf(o.pair,o.tf),S=(stats[k]=stats[k]||{});
-      IND.forEach(([id])=>{const v=o.v[id];if(!v)return;S[id]=S[id]||{};S[id].rt=(S[id].rt||0)+1;if(sg(v)===actual)S[id].rw=(S[id].rw||0)+1});
+      IND.forEach(([id])=>{const v=vs(o.v[id]||0);if(!v)return;S[id]=S[id]||{};S[id].rt=(S[id].rt||0)+1;if(v===actual)S[id].rw=(S[id].rw||0)+1});
       saveStats();renderLearn();
     }});
   if(ch){save();renderLog()}
@@ -337,8 +368,8 @@ function renderLog(){
   $("kWr").textContent=done.length?(w/done.length*100).toFixed(1)+"%":"--";
   $("kBe").textContent=(100/(100+avgPay)*100).toFixed(1)+"%";
   $("hist").innerHTML=log.length?log.slice(0,30).map(o=>{
-    const r=o.res==="win"?'<span class="u">Ganada</span>':o.res==="loss"?'<span class="d">Perdida</span>':o.res==="empate"?'<span class="n">Empate</span>':'<span class="n">En curso</span>';
-    return `<div class="it"><span><b>${o.name||o.pair}</b> ${o.dir>0?'<span class="u">SUBE</span>':'<span class="d">BAJA</span>'} <span class="mu">${o.tf} · fuerza ${o.str}% · ${new Date(o.t).toLocaleTimeString()} · ${o.entry.toFixed(o.dec)}</span></span>${r}</div>`}).join(""):'<div class="mu">Cada señal registrada se evalúa sola al cumplirse su temporalidad.</div>';
+    const r=o.res==="win"?'<span class="u">Ganada</span>':o.res==="loss"?'<span class="d">Perdida</span>':o.res==="empate"?'<span class="n">Empate</span>':o.res==="nodata"?'<span class="n">Sin dato</span>':'<span class="n">En curso</span>';
+    return `<div class="it"><span><b>${o.name||o.pair}</b> ${o.dir>0?'<span class="u">SUBE</span>':'<span class="d">BAJA</span>'} <span class="mu">${o.tf} · fuerza ${o.str}% · ${new Date(o.t).toLocaleTimeString()} · ${o.entry.toFixed(o.dec)}</span></span>${r}</div>`}).join(""):'<div class="mu">Cada señal registrada se evalúa sola al cumplirse su temporalidad. Deja la app abierta en el mismo par hasta que venza.</div>';
 }
 
 /* ---------- Conexión a Deriv ---------- */
@@ -375,32 +406,37 @@ function connect(url){
   });
 }
 async function loadHistory(subscribe){
-  const req={ticks_history:pair.sym,style:"candles",granularity:TFS[$("tf").value],count:500,end:"latest",adjust_start_time:1};
+  const tfk=$("tf").value;
+  const req={ticks_history:pair.sym,style:"candles",granularity:TFS[tfk],count:500,end:"latest",adjust_start_time:1};
   if(subscribe)req.subscribe=1;
-  const m=await send(req);
+  const rh={ticks_history:pair.sym,style:"candles",granularity:HTFG[tfk],count:300,end:"latest",adjust_start_time:1};
+  const [m,h]=await Promise.all([send(req),send(rh).catch(()=>({}))]);
   if(m.error)throw new Error(m.error.message||"Deriv devolvió un error");
   if(!m.candles||!m.candles.length)throw new Error("Sin velas para este par (¿mercado cerrado?)");
-  candles=m.candles.map(toC);render();badge("DERIV EN VIVO");
+  candles=m.candles.map(toC);htf=h&&h.candles?h.candles.map(toC):[];
+  render();badge("DERIV EN VIVO");
   $("feed").textContent="Velas de "+pair.name+" desde Deriv · "+new Date().toLocaleTimeString();
 }
 function stop(){gen++;pend={};if(ws){try{ws.close()}catch(e){}ws=null}}
 async function start(){
-  stop();const my=gen;candles=[];reading=null;firstRead=true;render();renderLearn();badge("CONECTANDO",false);
+  stop();const my=gen;candles=[];htf=[];reading=null;render();renderLearn();badge("CONECTANDO",false);
   $("sigDir").textContent="SIN LECTURA";$("sigTxt").textContent="Cargando datos…";$("sigBar").style.width="0";$("sig").className="sig";$("parts").innerHTML="";
-  let ok=false,errs=[];
+  const errs=[];
   for(let i=0;i<ENDPOINTS.length;i++){
     $("feed").textContent="Conectando con Deriv, servidor "+(i+1)+" de "+ENDPOINTS.length+"…";
-    try{await connect(ENDPOINTS[i]);ok=true;break}catch(e){errs.push("servidor "+(i+1)+": "+e.message)}
-    if(my!==gen)return;
+    try{
+      await connect(ENDPOINTS[i]);
+      await loadHistory(true);
+      if(my!==gen)return;
+      learnIfNew();analyze();return;
+    }catch(e){
+      if(my!==gen)return;
+      errs.push("servidor "+(i+1)+": "+e.message);
+      if(ws){ws.onclose=null;try{ws.close()}catch(x){}}
+    }
   }
-  if(my!==gen)return;
-  if(!ok){badge("ERROR DE RED",false);$("feed").textContent="No se pudo conectar. "+errs.join(" · ")+". Ábrelo en Chrome o Safari, no en una vista previa.";return}
-  try{
-    await loadHistory(true);
-    if(my!==gen)return;
-    learnIfNew();
-    if(firstRead){firstRead=false;analyze()}
-  }catch(e){badge("AVISO",false);$("feed").textContent=e.message}
+  badge("ERROR DE RED",false);$("sigTxt").textContent="Sin datos";
+  $("feed").textContent="No se pudo cargar. "+errs.join(" · ")+". Ábrelo en Chrome o Safari, no en una vista previa.";
 }
 
 /* ---------- Eventos ---------- */
