@@ -4,24 +4,41 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0e14">
-<title>Analizador FX Pro</title>
+<title>Pocket Option AI - Analizador</title>
+
 <style>
-:root{--bg:#0a0e14;--p1:#111823;--p2:#182131;--bd:#243049;--tx:#e8edf5;--mu:#8a98b0;--up:#22c58b;--dn:#f0525d;--ac:#4c8dff;--wa:#f5a524}
+:root{
+--bg:#0a0e14;--p1:#111823;--p2:#182131;
+--bd:#243049;--tx:#e8edf5;--mu:#8a98b0;
+--up:#22c58b;--dn:#f0525d;--ac:#4c8dff;--wa:#f5a524
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));background:var(--bg);color:var(--tx);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{
+margin:0;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));
+background:var(--bg);color:var(--tx);
+font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif
+}
 .app{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
 .card{background:var(--p1);border:1px solid var(--bd);border-radius:12px;padding:12px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-h1{margin:0;font-size:1.05rem}h2{margin:0 0 8px;font-size:.9rem}
+h1{margin:0;font-size:1.05rem}
+h2{margin:0 0 8px;font-size:.9rem}
 .mu{color:var(--mu);font-size:.76rem}
 .badge{font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--up);color:var(--up);margin-left:6px}
 .badge.bad{border-color:var(--dn);color:var(--dn)}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 label{display:block;font-size:.7rem;color:var(--mu);margin-bottom:3px}
-select,button{width:100%;border:1px solid var(--bd);border-radius:9px;background:var(--p2);color:var(--tx);padding:9px 10px;font:600 .83rem inherit;font-family:inherit}
-button{cursor:pointer}button:active{transform:scale(.98)}button:disabled{opacity:.6}
-.pri{background:var(--ac);border-color:var(--ac);color:#fff}.big{margin-top:10px;padding:13px;font-size:.95rem}
+select,button{
+width:100%;border:1px solid var(--bd);border-radius:9px;
+background:var(--p2);color:var(--tx);padding:9px 10px;
+font:600 .83rem inherit;font-family:inherit
+}
+button{cursor:pointer}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.6}
+.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.big{margin-top:10px;padding:13px;font-size:.95rem}
 .win{background:rgba(34,197,139,.18);border-color:var(--up);color:var(--up)}
 .los{background:rgba(240,82,93,.18);border-color:var(--dn);color:var(--dn)}
 .ghost{background:transparent;width:auto;padding:5px 10px;font-size:.72rem}
@@ -31,372 +48,1722 @@ canvas{width:100%;height:210px;display:block;border-radius:9px;background:#0c121
 .sig{border-radius:10px;padding:14px;text-align:center;background:var(--p2);border:1px solid var(--bd)}
 .sig.up{background:rgba(34,197,139,.12);border-color:rgba(34,197,139,.5);color:var(--up)}
 .sig.dn{background:rgba(240,82,93,.12);border-color:rgba(240,82,93,.5);color:var(--dn)}
-.sig .d{font-size:1.7rem;font-weight:800}.sig .s{font-size:1.1rem;font-weight:700;color:var(--tx)}
+.sig.wait{background:rgba(245,165,36,.10);border-color:rgba(245,165,36,.5);color:var(--wa)}
+.sig .d{font-size:1.7rem;font-weight:800}
+.sig .s{font-size:1.1rem;font-weight:700;color:var(--tx)}
 .sig .mu{color:var(--tx);opacity:.8}
 .bar{height:7px;border-radius:9px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:currentColor;transition:width .25s}
 .chip{display:inline-block;margin:3px 2px 0;padding:2px 8px;border-radius:99px;font-size:.7rem;font-weight:700;background:rgba(245,165,36,.15);color:var(--wa);border:1px solid rgba(245,165,36,.4)}
 .chip.i{background:rgba(76,141,255,.15);color:var(--ac);border-color:rgba(76,141,255,.4)}
-details{margin-top:8px}summary{cursor:pointer;color:var(--mu);font-size:.8rem}
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--mu);font-size:.8rem}
 .list{display:flex;flex-direction:column;gap:5px;margin-top:8px;max-height:300px;overflow-y:auto}
 .it{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--p2);padding:6px 9px;border-radius:8px;font-size:.78rem}
-.u{color:var(--up);font-weight:700}.d{color:var(--dn);font-weight:700}.n{color:var(--mu)}
+.u{color:var(--up);font-weight:700}
+.d{color:var(--dn);font-weight:700}
+.n{color:var(--mu)}
 table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums}
-th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--bd)}th:first-child,td:first-child{text-align:left}th{color:var(--mu);font-weight:600}
+th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--bd)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mu);font-weight:600}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.kpi{background:var(--p2);border-radius:9px;padding:8px;text-align:center}.kpi b{display:block;font-size:1rem}
+.kpi{background:var(--p2);border-radius:9px;padding:8px;text-align:center}
+.kpi b{display:block;font-size:1rem}
 .warn{border-left:3px solid var(--wa);padding-left:10px;margin-top:8px}
-.chk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.8rem;color:var(--mu)}.chk input{width:auto}
+.chk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.8rem;color:var(--mu)}
+.chk input{width:auto}
+@media(max-width:420px){
+.kpis{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+}
 </style>
 </head>
+
 <body>
 <div class="app">
 
 <div class="card">
-  <div class="row"><h1>Analizador FX Pro <span class="badge bad" id="badge">CONECTANDO</span></h1><span class="mu" id="clock"></span></div>
-  <div class="g2">
-    <div><label for="pair">Par</label><select id="pair"></select></div>
-    <div><label for="tf">Temporalidad</label><select id="tf"><option value="1min">M1 · 1 minuto</option><option value="5min">M5 · 5 minutos</option><option value="15min">M15 · 15 minutos</option></select></div>
-  </div>
-  <label class="chk"><input type="checkbox" id="news"> Hay noticia económica fuerte en ±15 min (márcalo tú)</label>
-  <button class="pri big" id="btnRead">📊 Leer gráfico ahora</button>
-  <div class="g3"><button id="btnReg">Registrar señal</button><button class="win" id="btnWin">✅ Ganada</button><button class="los" id="btnLos">❌ Perdida</button></div>
-  <div class="g2" style="margin-top:8px"><button id="btnBt">Backtest</button><button id="btnReload">Recargar</button></div>
-  <div class="mu" id="msg" style="margin-top:8px"></div>
+<div class="row">
+<h1>Pocket Option AI <span class="badge bad" id="badge">CONECTANDO</span></h1>
+<span class="mu" id="clock"></span>
+</div>
+
+<div class="g2">
+<div>
+<label for="pair">Activo</label>
+<select id="pair"></select>
+</div>
+<div>
+<label for="tf">Temporalidad</label>
+<select id="tf">
+<option value="1min">M1 · 1 minuto</option>
+<option value="5min">M5 · 5 minutos</option>
+<option value="15min">M15 · 15 minutos</option>
+</select>
+</div>
+</div>
+
+<label class="chk">
+<input type="checkbox" id="news">
+Hay noticia económica fuerte en ±15 minutos
+</label>
+
+<button class="pri big" id="btnRead">📊 ANALIZAR AHORA</button>
+
+<div class="g3">
+<button id="btnReg">Registrar señal</button>
+<button class="win" id="btnWin">✅ Ganada</button>
+<button class="los" id="btnLos">❌ Perdida</button>
+</div>
+
+<div class="g2">
+<button id="btnBt">Backtest</button>
+<button id="btnReload">Recargar datos</button>
+</div>
+
+<div class="mu" id="msg" style="margin-top:8px"></div>
 </div>
 
 <div class="card">
-  <div class="sig" id="sig">
-    <div class="d" id="sigDir">SIN LECTURA</div>
-    <div class="s" id="sigSc"></div>
-    <div class="bar"><i id="sigBar"></i></div>
-    <div class="mu" id="sigTxt" style="margin-top:8px">Cargando datos…</div>
-    <div id="chips"></div>
-    <div class="mu" id="lvLeft" style="margin-top:6px"></div>
-  </div>
-  <details><summary>Ver análisis</summary><div class="list" id="parts"></div></details>
+<div class="sig" id="sig">
+<div class="d" id="sigDir">SIN LECTURA</div>
+<div class="s" id="sigSc"></div>
+<div class="bar"><i id="sigBar"></i></div>
+<div class="mu" id="sigTxt" style="margin-top:8px">Cargando datos...</div>
+<div id="chips"></div>
+<div class="mu" id="lvLeft" style="margin-top:6px"></div>
+</div>
+
+<details>
+<summary>Ver análisis detallado</summary>
+<div class="list" id="parts"></div>
+</details>
 </div>
 
 <div class="card">
-  <div class="row" style="margin-bottom:6px"><div><strong id="pairLabel"></strong> <span class="mu" id="payLabel"></span></div><div class="price" id="price">--</div></div>
-  <canvas id="cv"></canvas>
-  <div class="row mu" style="margin-top:6px"><span>EMA 9 azul · EMA 21 ámbar · Bollinger</span><span id="cd"></span></div>
-  <div class="mu" id="feed" style="margin-top:4px"></div>
-  <div class="mu" style="margin-top:4px">Precios de Deriv: pueden diferir unos puntos de Pocket Option. Flujo: Leer → Registrar al entrar → al vencer, Ganada o Perdida.</div>
+<div class="row" style="margin-bottom:6px">
+<div><strong id="pairLabel"></strong> <span class="mu" id="payLabel"></span></div>
+<div class="price" id="price">--</div>
+</div>
+
+<canvas id="cv"></canvas>
+
+<div class="row mu" style="margin-top:6px">
+<span>EMA 9 · EMA 21 · Bollinger</span>
+<span id="cd"></span>
+</div>
+
+<div class="mu" id="feed" style="margin-top:4px"></div>
+
+<div class="mu" style="margin-top:4px">
+Fuente: Deriv. Los precios pueden diferir de Pocket Option.
+La señal se calcula con velas cerradas.
+</div>
 </div>
 
 <div class="card">
-  <div class="row"><h2 style="margin:0">Dónde falla el bot (tus resultados)</h2></div>
-  <div id="diagOut" style="margin-top:8px"></div>
+<h2>Dónde falla el bot</h2>
+<div id="diagOut"></div>
 </div>
 
 <div class="card">
-  <div class="row"><h2 style="margin:0">Aprendizaje por familia (par y temporalidad)</h2><button class="ghost" id="btnReset">Reiniciar</button></div>
-  <div id="learnOut" style="margin-top:8px"></div>
+<div class="row">
+<h2>Aprendizaje por familia</h2>
+<button class="ghost" id="btnReset">Reiniciar</button>
+</div>
+<div id="learnOut"></div>
 </div>
 
 <div class="card">
-  <div class="row"><h2 style="margin:0">Ranking de pares</h2><button class="ghost" id="btnRank">Calcular</button></div>
-  <div id="rkOut" class="mu" style="margin-top:8px">Prueba los 12 pares con la temporalidad elegida y los ordena por resultado en velas que el bot no vio al aprender. Tarda unos segundos.</div>
+<div class="row">
+<h2>Ranking de activos</h2>
+<button class="ghost" id="btnRank">Calcular</button>
 </div>
-
-<div class="card"><h2>Backtest fuera de muestra</h2><div id="btOut" class="mu">Pulsa “Backtest”. Aprende con el 60% más antiguo y se prueba con el 40% más reciente.</div></div>
+<div id="rkOut" class="mu">Calcula el rendimiento histórico de los activos.</div>
+</div>
 
 <div class="card">
-  <div class="row"><h2 style="margin:0">Registro y estadísticas</h2><button class="ghost" id="btnClear">Borrar</button></div>
-  <div class="kpis" style="margin-top:8px">
-    <div class="kpi"><b id="kOps">0</b><span class="mu">Operaciones</span></div>
-    <div class="kpi"><b id="kWr">--</b><span class="mu">Acierto</span></div>
-    <div class="kpi"><b id="kWL">0-0</b><span class="mu">Gan-Perd</span></div>
-    <div class="kpi"><b id="kBe">--</b><span class="mu">Equilibrio</span></div>
-  </div>
-  <div class="mu warn" id="streak" style="display:none"></div>
-  <div class="list" id="hist"></div>
+<h2>Backtest fuera de muestra</h2>
+<div id="btOut" class="mu">Pulsa Backtest para comprobar resultados históricos.</div>
+</div>
+
+<div class="card">
+<div class="row">
+<h2>Registro y estadísticas</h2>
+<button class="ghost" id="btnClear">Borrar</button>
+</div>
+
+<div class="kpis" style="margin-top:8px">
+<div class="kpi"><b id="kOps">0</b><span class="mu">Operaciones</span></div>
+<div class="kpi"><b id="kWr">--</b><span class="mu">Acierto</span></div>
+<div class="kpi"><b id="kWL">0-0</b><span class="mu">Gan-Perd</span></div>
+<div class="kpi"><b id="kBe">--</b><span class="mu">Equilibrio</span></div>
+</div>
+
+<div class="mu warn" id="streak" style="display:none"></div>
+<div class="list" id="hist"></div>
 </div>
 
 </div>
+
 <script>
-const PAIRS=[["EUR/USD","frxEURUSD",90,5],["GBP/USD","frxGBPUSD",90,5],["USD/JPY","frxUSDJPY",90,3],["EUR/JPY","frxEURJPY",90,3],["GBP/JPY","frxGBPJPY",90,3],["AUD/CAD","frxAUDCAD",90,5],["USD/CHF","frxUSDCHF",90,5],["NZD/USD","frxNZDUSD",90,5],["Oro XAU/USD","frxXAUUSD",90,2],["BTC/USD","cryBTCUSD",85,2],["Volatility 50 (24/7)","R_50",90,4],["Volatility 100 (24/7)","R_100",90,2]].map(p=>({name:p[0],sym:p[1],pay:p[2],dec:p[3]}));
-const TFS={"1min":60,"5min":300,"15min":900},HT={"1min":[300,900],"5min":[900,3600],"15min":[3600,14400]};
-const ENDPOINTS=["wss://api.derivws.com/trading/v1/options/ws/public","wss://ws.derivws.com/websockets/v3?app_id=1089","wss://ws.binaryws.com/websockets/v3?app_id=1089"];
-const IND=[["tr","Tendencia"],["mo","Impulso"],["re","Reversión / agotamiento"],["dv","Divergencias RSI/MACD"],["sr","Soporte / resistencia"],["ht","Marcos mayores"],["ca","Velas"]];
-const BASE={tr:1.2,mo:1,re:1,dv:.9,sr:1,ht:1.2,ca:.7};
-const CL={all:"Todas las señales",lat:"Mercado lateral",quiet:"Volatilidad baja",wild:"Volatilidad anormal",irr:"Activo irregular",contra:"Señales contradictorias",news:"Noticia fuerte",trend:"Mercado en tendencia",rango:"Mercado en rango",weak:"Señal débil",s_asia:"Sesión Asia (UTC 0–7)",s_eur:"Sesión Europa (UTC 7–13)",s_ny:"Sesión N. York (UTC 13–21)",s_noche:"Noche (UTC 21–24)"};
-const $=id=>document.getElementById(id),cv=$("cv"),ctx=cv.getContext("2d");
-let pair=PAIRS[0],candles=[],htf=[[],[]],ws=null,gen=0,reqId=0,pend={},log=[],stats={},ctxS={},reading=null,readN=0,lastLearn={},cal={key:"",pool:[],rows:[]},busy=false;
-try{log=JSON.parse(localStorage.getItem("fx_log_d6")||"[]")}catch(e){}
-try{stats=JSON.parse(localStorage.getItem("fx_stats_d5")||"{}")}catch(e){}
-try{ctxS=JSON.parse(localStorage.getItem("fx_ctx_d6")||"{}")}catch(e){}
-PAIRS.forEach((p,i)=>{const o=document.createElement("option");o.value=i;o.textContent=p.name;$("pair").appendChild(o)});
-const keyOf=(p,tf)=>p+"|"+tf,curKey=()=>keyOf(pair.sym,$("tf").value);
-const saveStats=()=>{try{localStorage.setItem("fx_stats_d5",JSON.stringify(stats))}catch(e){}};
-const saveCtx=()=>{try{localStorage.setItem("fx_ctx_d6",JSON.stringify(ctxS))}catch(e){}};
-const save=()=>{try{localStorage.setItem("fx_log_d6",JSON.stringify(log.slice(0,300)))}catch(e){}};
+"use strict";
 
-/* ---------- Herramientas ---------- */
-const sg=x=>x>0?1:x<0?-1:0,vs=x=>Math.abs(x)<.15?0:sg(x),clip=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x)),avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0,ar=x=>x>0?"↑":x<0?"↓":"·",dirOf=s=>s>=0?1:-1;
-const ema=(v,n)=>{const k=2/(n+1),o=[v[0]];for(let i=1;i<v.length;i++)o.push(v[i]*k+o[i-1]*(1-k));return o};
-function rsiS(c,n=14){const o=Array(c.length).fill(50);let g=0,l=0;for(let i=1;i<c.length;i++){const d=c[i]-c[i-1];if(i<=n){g+=Math.max(d,0);l+=Math.max(-d,0);if(i===n){g/=n;l/=n;o[i]=l?100-100/(1+g/l):100}}else{g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;o[i]=l?100-100/(1+g/l):100}}return o}
-function boll(c,n=20){const s=c.slice(-n),m=s.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(s.reduce((a,b)=>a+(b-m)**2,0)/n);return{u:m+2*sd,m,l:m-2*sd}}
-function macdH(c){const a=ema(c,12),b=ema(c,26),m=c.map((_,i)=>a[i]-b[i]),s=ema(m,9);return m.map((x,i)=>x-s[i])}
-function stoch(L,n=14){const s=L.slice(-n),hi=Math.max(...s.map(x=>x.high)),lo=Math.min(...s.map(x=>x.low));return(L[L.length-1].close-lo)/Math.max(1e-9,hi-lo)*100}
-const trOf=(c,p)=>Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close));
-function atrOf(L,n=14){let s=0;for(let i=L.length-n;i<L.length;i++)s+=trOf(L[i],L[i-1]);return s/n}
-function adxCalc(L,n=14){let tr=0,pd=0,md=0,adx=0,cnt=0,res={adx:0,p:0,m:0};
-  for(let i=1;i<L.length;i++){const up=L[i].high-L[i-1].high,dn=L[i-1].low-L[i].low,t=trOf(L[i],L[i-1]),p=up>dn&&up>0?up:0,m=dn>up&&dn>0?dn:0;
-    if(i<=n){tr+=t;pd+=p;md+=m;if(i<n)continue}else{tr=tr-tr/n+t;pd=pd-pd/n+p;md=md-md/n+m}
-    const P=100*pd/Math.max(1e-9,tr),M=100*md/Math.max(1e-9,tr),dx=100*Math.abs(P-M)/Math.max(1e-9,P+M);
-    cnt++;adx=cnt<=n?adx+dx/n:(adx*(n-1)+dx)/n;res={adx,p:P,m:M}}
-  return res}
-function pivI(L,k=2){const H=[],Lo=[];for(let i=k;i<L.length-k;i++){let h=1,l=1;for(let j=1;j<=k;j++){if(!(L[i].high>L[i-j].high&&L[i].high>L[i+j].high))h=0;if(!(L[i].low<L[i-j].low&&L[i].low<L[i+j].low))l=0}if(h)H.push(i);if(l)Lo.push(i)}return{H,Lo}}
-function divg(L,s,I){const n=L.length-1,H=I.H.filter(i=>i>=n-45),Lo=I.Lo.filter(i=>i>=n-45);let v=0;
-  if(Lo.length>=2){const a=Lo[Lo.length-2],b=Lo[Lo.length-1];if(n-b<=12&&L[b].low<L[a].low&&s[b]>s[a])v=1}
-  if(H.length>=2){const a=H[H.length-2],b=H[H.length-1];if(n-b<=12&&L[b].high>L[a].high&&s[b]<s[a])v=v?0:-1}
-  return v}
-function candlePatterns(a,p,c){const o=[],bd=x=>Math.abs(x.close-x.open),rg=x=>Math.max(1e-9,x.high-x.low),bu=x=>x.close>=x.open,b=bd(c),pb=bd(p),uw=c.high-Math.max(c.open,c.close),lw=Math.min(c.open,c.close)-c.low;
-  if(!bu(p)&&bu(c)&&c.open<=p.close&&c.close>=p.open&&b>pb*.9)o.push(["Envolvente alcista",1]);
-  if(bu(p)&&!bu(c)&&c.open>=p.close&&c.close<=p.open&&b>pb*.9)o.push(["Envolvente bajista",-1]);
-  if(lw>=b*2&&uw<=b*.6&&lw>rg(c)*.5)o.push(["Martillo",.8]);
-  if(uw>=b*2&&lw<=b*.6&&uw>rg(c)*.5)o.push(["Estrella fugaz",-.8]);
-  if(!bu(a)&&bd(a)>rg(a)*.5&&bd(p)<bd(a)*.4&&bu(c)&&c.close>(a.open+a.close)/2)o.push(["Estrella de la mañana",1]);
-  if(bu(a)&&bd(a)>rg(a)*.5&&bd(p)<bd(a)*.4&&!bu(c)&&c.close<(a.open+a.close)/2)o.push(["Estrella de la tarde",-1]);
-  if(!o.length&&lw>b*1.8&&lw>rg(c)*.45)o.push(["Rechazo inferior",.6]);
-  if(!o.length&&uw>b*1.8&&uw>rg(c)*.45)o.push(["Rechazo superior",-.6]);
-  return o}
+/* ================= CONFIGURACIÓN ================= */
 
-/* ---------- Análisis: 7 familias + filtros ---------- */
-function votes(list,live){
-  if(list.length<80)return null;
-  const L=list.slice(-160),n=L.length-1,c=L.map(x=>x.close),px=c[n],last=L[n],tfk=$("tf").value,E=live?n-1:n;
-  const e9=ema(c,9),e21=ema(c,21),e50=ema(c,50),h=macdH(c),R=rsiS(c),st=stoch(L),bb=boll(c);
-  const ad=adxCalc(L),A=ad.adx,atr=Math.max(1e-9,atrOf(L,14)),atrL=Math.max(1e-9,atrOf(L,Math.min(100,n))),I=pivI(L),P=Math.max(0,n-100);
-  const H=I.H.filter(i=>i>=P),Lo=I.Lo.filter(i=>i>=P);
-  const sw=H.length>=2&&Lo.length>=2?((L[H[H.length-1]].high>L[H[H.length-2]].high?1:-1)+(L[Lo[Lo.length-1]].low>L[Lo[Lo.length-2]].low?1:-1))/2:0;
-  const trS=[sg(e9[n]-e21[n]),sg(px-e50[n]),sg(h[n]),sw,A>18?sg(ad.p-ad.m):0],tr=avg(trS);
-  const imp=(c[n]-c[n-3])/atr,strong=Math.abs(imp)>2,ce=L[E],pe=L[E-1],lb=Math.abs(ce.close-ce.open),pb0=Math.abs(pe.close-pe.open);
-  const wk=imp>0?ce.high-Math.max(ce.open,ce.close):Math.min(ce.open,ce.close)-ce.low;
-  const exh=strong&&(lb<pb0*.5||wk>lb*1.2),mo=strong?(exh?-sg(imp)*.7:sg(imp)):clip(imp/2);
-  const g=(x,a,b,c2,d)=>x<=a?1:x<=b?.5:x>=d?-1:x>=c2?-.5:0,pbn=(px-bb.l)/Math.max(1e-9,bb.u-bb.l),dist=(px-e21[n])/atr;
-  const re0=avg([g(R[n],30,38,62,70),g(st,20,30,70,80),g(pbn,.05,.15,.85,.95),g(dist,-2.5,-1.8,1.8,2.5)]);
-  let re=re0*(sg(re0)===sg(c[n]-c[n-1])?1.25:.6);if(exh)re-=sg(imp)*.5;re=clip(re);
-  const dvR=divg(L,R,I),dvM=divg(L,h,I),dv=clip((dvR+dvM)*.7);
-  const rs=H.map(i=>L[i].high).filter(x=>x>px),sp=Lo.map(i=>L[i].low).filter(x=>x<px);
-  const Rr=rs.length?Math.min(...rs):Infinity,Ss=sp.length?Math.max(...sp):-Infinity;
-  const nS=Math.max(0,1-(px-Ss)/(atr*1.2)),nR=Math.max(0,1-(Rr-px)/(atr*1.2)),sr=clip(nS-nR);
-  const pats=candlePatterns(L[E-2],L[E-1],L[E]),ca=clip(pats.reduce((s,[,v])=>s+(v>0?v*(nS>.3?1.5:nR>.3?.6:1):v*(nR>.3?1.5:nS>.3?.6:1)),0));
-  const ref=live?Date.now()/1000:last.t+TFS[tfk],hs=[];
-  htf.forEach((arr,j)=>{const hc=arr.filter(x=>x.t+HT[tfk][j]<=ref).slice(-60).map(x=>x.close);
-    if(hc.length>=30){const a=ema(hc,9),b=ema(hc,21),k=hc.length-1;hs.push(avg([sg(a[k]-b[k]),sg(px-b[k]),sg(b[k]-b[k-3])]))}});
-  const ht=hs.length?avg(hs):0;
-  const rg30=Math.max(...L.slice(-30).map(x=>x.high))-Math.min(...L.slice(-30).map(x=>x.low));
-  const lat=A<20&&rg30/atr<7,ratio=atr/atrL,quiet=ratio<.6,wild=ratio>1.9;
-  const tra=L.slice(-60).map((x,i,a)=>i?trOf(x,a[i-1]):0),mt=avg(tra),irr=tra.filter(x=>x>mt*3.5).length>=3;
-  const v={tr,mo,re,dv,sr,ht,ca},pos=IND.filter(([id])=>v[id]>.35).length,neg=IND.filter(([id])=>v[id]<-.35).length;
-  const contra=(pos>=2&&neg>=2)||(Math.abs(tr)>.5&&Math.abs(ht)>.5&&sg(tr)!==sg(ht));
-  const pen=Math.min(.6,(lat?.2:0)+(quiet?.2:0)+(wild?.25:0)+(irr?.3:0)+(contra?.25:0));
-  const rm={tr:lat?.5:A>=25?1.3:1,ht:lat?.8:1,re:lat?1.4:A>=25?.7:1,sr:lat?1.3:1};
-  return{v,rm,pen,A,fl:{lat,quiet,wild,irr,contra,imp:strong&&!exh,exh},
-    note:{tr:`EMA${ar(trS[0])} E50${ar(trS[1])} MACD${ar(trS[2])} Estr${ar(trS[3])} · ADX ${A.toFixed(0)}`,mo:`${imp.toFixed(1)} ATR en 3 velas`,re:`RSI ${R[n].toFixed(0)} · a ${dist.toFixed(1)} ATR de EMA21`,
-      dv:`RSI ${ar(dvR)} MACD ${ar(dvM)}`,sr:nS>.3&&nS>nR?"cerca de soporte":nR>.3?"cerca de resistencia":"entre niveles",
-      ht:hs.length?hs.map(x=>ar(sg(x))).join(" "):"sin datos",ca:pats.length?pats.map(x=>x[0]).join(", "):"sin patrón"}};
+const PAIRS=[
+["EUR/USD","frxEURUSD",90,5],
+["GBP/USD","frxGBPUSD",90,5],
+["USD/JPY","frxUSDJPY",90,3],
+["EUR/JPY","frxEURJPY",90,3],
+["GBP/JPY","frxGBPJPY",90,3],
+["AUD/CAD","frxAUDCAD",90,5],
+["USD/CHF","frxUSDCHF",90,5],
+["NZD/USD","frxNZDUSD",90,5],
+["Oro XAU/USD","frxXAUUSD",90,2],
+["BTC/USD","cryBTCUSD",85,2],
+["Volatility 50","R_50",90,4],
+["Volatility 100","R_100",90,2]
+].map(p=>({
+name:p[0],sym:p[1],pay:p[2],dec:p[3]
+}));
+
+const TFS={
+"1min":60,
+"5min":300,
+"15min":900
+};
+
+const HT={
+"1min":[300,900],
+"5min":[900,3600],
+"15min":[3600,14400]
+};
+
+const ENDPOINTS=[
+"wss://ws.derivws.com/websockets/v3?app_id=1089",
+"wss://ws.binaryws.com/websockets/v3?app_id=1089"
+];
+
+const IND=[
+["tr","Tendencia"],
+["mo","Impulso"],
+["re","Reversión"],
+["dv","Divergencias"],
+["sr","Soporte / resistencia"],
+["ht","Marcos mayores"],
+["ca","Velas"]
+];
+
+const BASE={
+tr:1.2,mo:1,re:1,dv:.9,sr:1,ht:1.2,ca:.7
+};
+
+const CL={
+lat:"Mercado lateral",
+quiet:"Volatilidad baja",
+wild:"Volatilidad anormal",
+irr:"Activo irregular",
+contra:"Señales contradictorias",
+news:"Noticia fuerte",
+weak:"Señal débil",
+trend:"Mercado en tendencia",
+rango:"Mercado en rango"
+};
+
+const $=id=>document.getElementById(id);
+const cv=$("cv");
+const ctx=cv.getContext("2d");
+
+let pair=PAIRS[0];
+let candles=[];
+let htf=[[],[]];
+let ws=null;
+let gen=0;
+let reqId=0;
+let pend={};
+let log=[];
+let stats={};
+let ctxS={};
+let reading=null;
+let readN=0;
+let cal={key:"",pool:[],rows:[]};
+let busy=false;
+
+try{log=JSON.parse(localStorage.getItem("fx_log_d7")||"[]")}catch(e){}
+try{stats=JSON.parse(localStorage.getItem("fx_stats_d7")||"{}")}catch(e){}
+try{ctxS=JSON.parse(localStorage.getItem("fx_ctx_d7")||"{}")}catch(e){}
+
+PAIRS.forEach((p,i)=>{
+const o=document.createElement("option");
+o.value=i;
+o.textContent=p.name;
+$("pair").appendChild(o);
+});
+
+const keyOf=(p,tf)=>p+"|"+tf;
+const curKey=()=>keyOf(pair.sym,$("tf").value);
+
+const save=()=>{
+try{localStorage.setItem("fx_log_d7",JSON.stringify(log.slice(0,300)))}catch(e){}
+};
+
+const saveStats=()=>{
+try{localStorage.setItem("fx_stats_d7",JSON.stringify(stats))}catch(e){}
+};
+
+const saveCtx=()=>{
+try{localStorage.setItem("fx_ctx_d7",JSON.stringify(ctxS))}catch(e){}
+};
+
+/* ================= FUNCIONES MATEMÁTICAS ================= */
+
+const sg=x=>x>0?1:x<0?-1:0;
+const vs=x=>Math.abs(x)<.15?0:sg(x);
+const clip=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x));
+const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+const ar=x=>x>0?"↑":x<0?"↓":"·";
+
+const ema=(v,n)=>{
+const k=2/(n+1);
+const o=[v[0]];
+for(let i=1;i<v.length;i++){
+o.push(v[i]*k+o[i-1]*(1-k));
+}
+return o;
+};
+
+function rsiS(c,n=14){
+const o=Array(c.length).fill(50);
+let g=0,l=0;
+
+for(let i=1;i<c.length;i++){
+const d=c[i]-c[i-1];
+
+if(i<=n){
+g+=Math.max(d,0);
+l+=Math.max(-d,0);
+
+if(i===n){
+g/=n;
+l/=n;
+o[i]=l?100-100/(1+g/l):100;
+}
+}else{
+g=(g*(n-1)+Math.max(d,0))/n;
+l=(l*(n-1)+Math.max(-d,0))/n;
+o[i]=l?100-100/(1+g/l):100;
+}
+}
+return o;
 }
 
-/* ---------- Aprendizaje por familia ---------- */
-function accOf(k,id){const x=(stats[k]||{})[id]||{},t=(x.ht||0)+(x.rt||0),w=(x.hw||0)+(x.rw||0);return{acc:(w+5)/(t+10),n:t,real:x.rt||0}}
-const weightOf=(k,id)=>Math.max(.05,1+(accOf(k,id).acc-.5)*8);
-function score(ev,k){let s=0,t=0;IND.forEach(([id])=>{const w=BASE[id]*(ev.rm[id]||1)*weightOf(k,id);s+=w*ev.v[id];t+=w});return s/t}
-function learn(){const list=candles.slice(0,-1);if(list.length<160)return;
-  const k=curKey(),split=Math.floor(list.length*.6),S=stats[k]=stats[k]||{};
-  IND.forEach(([id])=>{S[id]=S[id]||{};S[id].hw=0;S[id].ht=0});
-  for(let i=80;i<split;i++){const ev=votes(list.slice(0,i+1),false);if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;
-    IND.forEach(([id])=>{const q=vs(ev.v[id]);if(!q)return;S[id].ht++;if(q===o)S[id].hw++})}
-  saveStats()}
-function learnIfNew(){if(candles.length<3)return;const k=curKey(),t=candles[candles.length-2].t;if(lastLearn[k]===t)return;lastLearn[k]=t;learn();renderLearn()}
-function renderLearn(){const k=curKey();
-  $("learnOut").innerHTML=`<table><tr><th>Familia</th><th>Acierto</th><th>Peso</th><th>Muestras</th></tr>`+IND.map(([id,nm])=>{const a=accOf(k,id);
-    return `<tr><td>${nm}</td><td class="${a.acc>.52?"u":a.acc<.48?"d":"n"}">${(a.acc*100).toFixed(1)}%</td><td>${weightOf(k,id).toFixed(2)}</td><td>${a.n} <span class="mu">(${a.real} reales)</span></td></tr>`}).join("")+`</table>`}
+function boll(c,n=20){
+const s=c.slice(-n);
+const m=avg(s);
+const sd=Math.sqrt(avg(s.map(x=>(x-m)**2)));
+return{u:m+2*sd,m,l:m-2*sd};
+}
 
-/* ---------- Aprendizaje por condiciones (de tus resultados reales) ---------- */
+function macdH(c){
+const a=ema(c,12);
+const b=ema(c,26);
+const m=c.map((_,i)=>a[i]-b[i]);
+const s=ema(m,9);
+return m.map((x,i)=>x-s[i]);
+}
+
+function stoch(L,n=14){
+const s=L.slice(-n);
+const hi=Math.max(...s.map(x=>x.high));
+const lo=Math.min(...s.map(x=>x.low));
+return(L[L.length-1].close-lo)/Math.max(1e-9,hi-lo)*100;
+}
+
+const trOf=(c,p)=>Math.max(
+c.high-c.low,
+Math.abs(c.high-p.close),
+Math.abs(c.low-p.close)
+);
+
+function atrOf(L,n=14){
+let s=0;
+let count=0;
+
+for(let i=Math.max(1,L.length-n);i<L.length;i++){
+s+=trOf(L[i],L[i-1]);
+count++;
+}
+return count?s/count:0;
+}
+
+function adxCalc(L,n=14){
+let tr=0,pd=0,md=0,adx=0,cnt=0;
+let res={adx:0,p:0,m:0};
+
+for(let i=1;i<L.length;i++){
+const up=L[i].high-L[i-1].high;
+const dn=L[i-1].low-L[i].low;
+const t=trOf(L[i],L[i-1]);
+const p=up>dn&&up>0?up:0;
+const m=dn>up&&dn>0?dn:0;
+
+if(i<=n){
+tr+=t;pd+=p;md+=m;
+if(i<n)continue;
+}else{
+tr=tr-tr/n+t;
+pd=pd-pd/n+p;
+md=md-md/n+m;
+}
+
+const P=100*pd/Math.max(1e-9,tr);
+const M=100*md/Math.max(1e-9,tr);
+const dx=100*Math.abs(P-M)/Math.max(1e-9,P+M);
+
+cnt++;
+adx=cnt<=n?adx+dx/n:(adx*(n-1)+dx)/n;
+res={adx,p:P,m:M};
+}
+return res;
+}
+
+function pivI(L,k=2){
+const H=[],Lo=[];
+
+for(let i=k;i<L.length-k;i++){
+let h=1,l=1;
+
+for(let j=1;j<=k;j++){
+if(!(L[i].high>L[i-j].high&&L[i].high>L[i+j].high))h=0;
+if(!(L[i].low<L[i-j].low&&L[i].low<L[i+j].low))l=0;
+}
+
+if(h)H.push(i);
+if(l)Lo.push(i);
+}
+return{H,Lo};
+}
+
+function divg(L,s,I){
+const n=L.length-1;
+const H=I.H.filter(i=>i>=n-45);
+const Lo=I.Lo.filter(i=>i>=n-45);
+let v=0;
+
+if(Lo.length>=2){
+const a=Lo[Lo.length-2];
+const b=Lo[Lo.length-1];
+if(n-b<=12&&L[b].low<L[a].low&&s[b]>s[a])v=1;
+}
+
+if(H.length>=2){
+const a=H[H.length-2];
+const b=H[H.length-1];
+if(n-b<=12&&L[b].high>L[a].high&&s[b]<s[a])v=v?0:-1;
+}
+return v;
+}
+
+function candlePatterns(a,p,c){
+const o=[];
+const bd=x=>Math.abs(x.close-x.open);
+const rg=x=>Math.max(1e-9,x.high-x.low);
+const bu=x=>x.close>=x.open;
+const b=bd(c);
+const pb=bd(p);
+const uw=c.high-Math.max(c.open,c.close);
+const lw=Math.min(c.open,c.close)-c.low;
+
+if(!bu(p)&&bu(c)&&c.open<=p.close&&c.close>=p.open&&b>pb*.9)
+o.push(["Envolvente alcista",1]);
+
+if(bu(p)&&!bu(c)&&c.open>=p.close&&c.close<=p.open&&b>pb*.9)
+o.push(["Envolvente bajista",-1]);
+
+if(lw>=b*2&&uw<=b*.6&&lw>rg(c)*.5)
+o.push(["Martillo",.8]);
+
+if(uw>=b*2&&lw<=b*.6&&uw>rg(c)*.5)
+o.push(["Estrella fugaz",-.8]);
+
+if(!bu(a)&&bd(a)>rg(a)*.5&&bd(p)<bd(a)*.4&&bu(c)&&c.close>(a.open+a.close)/2)
+o.push(["Estrella de la mañana",1]);
+
+if(bu(a)&&bd(a)>rg(a)*.5&&bd(p)<bd(a)*.4&&!bu(c)&&c.close<(a.open+a.close)/2)
+o.push(["Estrella de la tarde",-1]);
+
+if(!o.length&&lw>b*1.8&&lw>rg(c)*.45)
+o.push(["Rechazo inferior",.6]);
+
+if(!o.length&&uw>b*1.8&&uw>rg(c)*.45)
+o.push(["Rechazo superior",-.6]);
+
+return o;
+}
+
+/* ================= ANÁLISIS TÉCNICO ================= */
+
+function votes(list){
+if(list.length<80)return null;
+
+const L=list.slice(-160);
+const n=L.length-1;
+const c=L.map(x=>x.close);
+const px=c[n];
+
+const last=L[n];
+const e9=ema(c,9);
+const e21=ema(c,21);
+const e50=ema(c,50);
+const h=macdH(c);
+const R=rsiS(c);
+const st=stoch(L);
+const bb=boll(c);
+const ad=adxCalc(L);
+const A=ad.adx;
+const atr=Math.max(1e-9,atrOf(L,14));
+const atrL=Math.max(1e-9,atrOf(L,Math.min(100,n)));
+const I=pivI(L);
+
+const P=Math.max(0,n-100);
+const H=I.H.filter(i=>i>=P);
+const Lo=I.Lo.filter(i=>i>=P);
+
+const sw=H.length>=2&&Lo.length>=2?
+(
+(L[H[H.length-1]].high>L[H[H.length-2]].high?1:-1)+
+(L[Lo[Lo.length-1]].low>L[Lo[Lo.length-2]].low?1:-1)
+)/2:0;
+
+const trS=[
+sg(e9[n]-e21[n]),
+sg(px-e50[n]),
+sg(h[n]),
+sg(sw),
+A>18?sg(ad.p-ad.m):0
+];
+
+const tr=avg(trS);
+const imp=(c[n]-c[n-3])/atr;
+const strong=Math.abs(imp)>2;
+
+const ce=L[n];
+const pe=L[n-1];
+const lb=Math.abs(ce.close-ce.open);
+const pb0=Math.abs(pe.close-pe.open);
+
+const wk=imp>0?
+ce.high-Math.max(ce.open,ce.close):
+Math.min(ce.open,ce.close)-ce.low;
+
+const exh=strong&&(lb<pb0*.5||wk>lb*1.2);
+const mo=strong?(exh?-sg(imp)*.7:sg(imp)):clip(imp/2);
+
+const g=(x,a,b,c2,d)=>
+x<=a?1:x<=b?.5:x>=d?-1:x>=c2?-.5:0;
+
+const pbn=(px-bb.l)/Math.max(1e-9,bb.u-bb.l);
+const dist=(px-e21[n])/atr;
+
+const re0=avg([
+g(R[n],30,38,62,70),
+g(st,20,30,70,80),
+g(pbn,.05,.15,.85,.95),
+g(dist,-2.5,-1.8,1.8,2.5)
+]);
+
+let re=re0*(sg(re0)===sg(c[n]-c[n-1])?1.25:.6);
+if(exh)re-=sg(imp)*.5;
+re=clip(re);
+
+const dvR=divg(L,R,I);
+const dvM=divg(L,h,I);
+const dv=clip((dvR+dvM)*.7);
+
+const rs=H.map(i=>L[i].high).filter(x=>x>px);
+const sp=Lo.map(i=>L[i].low).filter(x=>x<px);
+
+const Rr=rs.length?Math.min(...rs):Infinity;
+const Ss=sp.length?Math.max(...sp):-Infinity;
+
+const nS=Number.isFinite(Ss)?Math.max(0,1-(px-Ss)/(atr*1.2)):0;
+const nR=Number.isFinite(Rr)?Math.max(0,1-(Rr-px)/(atr*1.2)):0;
+
+const sr=clip(nS-nR);
+
+const pats=candlePatterns(L[n-2],L[n-1],L[n]);
+
+const ca=clip(pats.reduce((s,[,v])=>{
+return s+v*(v>0?(nS>.3?1.5:nR>.3?.6:1):(nR>.3?1.5:nS>.3?.6:1));
+},0));
+
+const ref=last.t+TFS[$("tf").value];
+const hs=[];
+
+htf.forEach((arr,j)=>{
+const hc=arr.filter(x=>x.t+HT[$("tf").value][j]<=ref).slice(-60).map(x=>x.close);
+
+if(hc.length>=30){
+const a=ema(hc,9);
+const b=ema(hc,21);
+const k=hc.length-1;
+
+hs.push(avg([
+sg(a[k]-b[k]),
+sg(px-b[k]),
+sg(b[k]-b[k-3])
+]));
+}
+});
+
+const ht=hs.length?avg(hs):0;
+
+const rg30=Math.max(...L.slice(-30).map(x=>x.high))-
+Math.min(...L.slice(-30).map(x=>x.low));
+
+const lat=A<20&&rg30/atr<7;
+const ratio=atr/atrL;
+const quiet=ratio<.6;
+const wild=ratio>1.9;
+
+const tra=L.slice(-60).map((x,i,a)=>i?trOf(x,a[i-1]):0);
+const mt=avg(tra);
+const irr=tra.filter(x=>x>mt*3.5).length>=3;
+
+const v={tr,mo,re,dv,sr,ht,ca};
+
+const pos=IND.filter(([id])=>v[id]>.35).length;
+const neg=IND.filter(([id])=>v[id]<-.35).length;
+
+const contra=
+(pos>=2&&neg>=2)||
+(Math.abs(tr)>.5&&Math.abs(ht)>.5&&sg(tr)!==sg(ht));
+
+const pen=Math.min(.6,
+(lat?.2:0)+
+(quiet?.2:0)+
+(wild?.25:0)+
+(irr?.3:0)+
+(contra?.25:0)
+);
+
+const rm={
+tr:lat?.5:A>=25?1.3:1,
+ht:lat?.8:1,
+re:lat?1.4:A>=25?.7:1,
+sr:lat?1.3:1
+};
+
+return{
+v,rm,pen,A,
+fl:{lat,quiet,wild,irr,contra,imp:strong&&!exh,exh},
+pos,neg,
+note:{
+tr:`EMA ${ar(trS[0])} · E50 ${ar(trS[1])} · MACD ${ar(trS[2])} · ADX ${A.toFixed(0)}`,
+mo:`${imp.toFixed(1)} ATR en 3 velas`,
+re:`RSI ${R[n].toFixed(0)} · distancia EMA21 ${dist.toFixed(1)} ATR`,
+dv:`RSI ${ar(dvR)} · MACD ${ar(dvM)}`,
+sr:nS>.3&&nS>nR?"Cerca de soporte":nR>.3?"Cerca de resistencia":"Entre niveles",
+ht:hs.length?hs.map(x=>ar(sg(x))).join(" "):"Sin datos",
+ca:pats.length?pats.map(x=>x[0]).join(", "):"Sin patrón"
+}
+};
+}
+
+/* ================= APRENDIZAJE REAL ================= */
+
+function accOf(k,id){
+const x=(stats[k]||{})[id]||{};
+const t=x.rt||0;
+const w=x.rw||0;
+
+return{
+acc:(w+5)/(t+10),
+n:t,
+real:t
+};
+}
+
+function weightOf(k,id){
+const a=accOf(k,id);
+if(a.n<20)return 1;
+return clip(1+(a.acc-.5)*1.5,.75,1.25);
+}
+
+function score(ev,k){
+let s=0,t=0;
+
+IND.forEach(([id])=>{
+const w=BASE[id]*(ev.rm[id]||1)*weightOf(k,id);
+s+=w*ev.v[id];
+t+=w;
+});
+
+return t?s/t:0;
+}
+
+function renderLearn(){
+const k=curKey();
+
+$("learnOut").innerHTML=
+`<table>
+<tr><th>Familia</th><th>Acierto</th><th>Peso</th><th>Muestras</th></tr>`+
+IND.map(([id,nm])=>{
+const a=accOf(k,id);
+
+return `<tr>
+<td>${nm}</td>
+<td class="${a.acc>.52?"u":a.acc<.48?"d":"n"}">${(a.acc*100).toFixed(1)}%</td>
+<td>${weightOf(k,id).toFixed(2)}</td>
+<td>${a.n}</td>
+</tr>`;
+}).join("")+
+`</table>
+<div class="mu">El aprendizaje utiliza tus operaciones registradas y sus resultados reales. Necesita muestras suficientes para ajustar los pesos.</div>`;
+}
+
+/* ================= CONDICIONES ================= */
+
 const cf=x=>clip(1+((x.w+4)/(x.t+8)-.5)*1.5,.6,1.15);
-function adjFor(list,tf){const S=ctxS[tf]||{};let m=1;list.forEach(c=>{const x=S[c];if(x&&x.t>=8)m*=cf(x)});return clip(m,.5,1.2)}
-function renderDiag(){const tf=$("tf").value,S=ctxS[tf]||{},be=100/(100+pair.pay)/100;
-  const rows=Object.entries(S).filter(([k,x])=>x.t>=3).sort((a,b)=>a[0]==="all"?-1:b[0]==="all"?1:a[1].w/a[1].t-b[1].w/b[1].t);
-  if(!rows.length){$("diagOut").innerHTML='<div class="mu">Aún no hay datos en esta temporalidad. Registra tus señales y marca Ganada o Perdida. Con 8 o más por condición, el bot empieza a ajustar solo la puntuación.</div>';return}
-  $("diagOut").innerHTML=`<table><tr><th>Condición</th><th>Ops</th><th>Acierto</th><th>Ajuste</th></tr>`+rows.map(([k,x])=>{const wr=x.w/x.t;
-    const ef=k==="all"?"—":x.t>=8?(cf(x)>=1?"+":"")+Math.round((cf(x)-1)*100)+"%":"faltan "+(8-x.t);
-    return `<tr><td>${CL[k]||k}</td><td>${x.t}</td><td class="${wr>be+.02?"u":wr<be?"d":"n"}">${(wr*100).toFixed(0)}%</td><td>${ef}</td></tr>`}).join("")+`</table><div class="mu" style="margin-top:6px">Rojo = por debajo del equilibrio. Solo cuenta lo que marcas como Ganada o Perdida en ${$("tf").selectedOptions[0].text.split(" ·")[0]}.</div>`}
 
-/* ---------- Puntuación 0-100 relativa a las últimas ~200 velas ---------- */
-const strOf=s=>{const a=Math.abs(s),p=cal.pool;if(p.length<30)return Math.min(100,Math.round(a*250));let i=0;while(i<p.length&&p[i]<=a)i++;return Math.round(i/p.length*100)};
+function adjFor(list,tf){
+const S=ctxS[tf]||{};
+let m=1;
+
+list.forEach(c=>{
+const x=S[c];
+if(x&&x.t>=12)m*=cf(x);
+});
+
+return clip(m,.75,1.15);
+}
+
+function renderDiag(){
+const tf=$("tf").value;
+const S=ctxS[tf]||{};
+
+const rows=Object.entries(S)
+.filter(([k,x])=>x.t>=3)
+.sort((a,b)=>a[1].w/a[1].t-b[1].w/b[1].t);
+
+if(!rows.length){
+$("diagOut").innerHTML=
+'<div class="mu">Todavía no hay suficientes operaciones registradas.</div>';
+return;
+}
+
+$("diagOut").innerHTML=
+`<table>
+<tr><th>Condición</th><th>Ops</th><th>Acierto</th><th>Ajuste</th></tr>`+
+rows.map(([k,x])=>{
+const wr=x.w/x.t;
+const ef=x.t>=12?
+Math.round((cf(x)-1)*100)+"%":
+"Faltan "+(12-x.t);
+
+return `<tr>
+<td>${CL[k]||k}</td>
+<td>${x.t}</td>
+<td class="${wr>.55?"u":wr<.45?"d":"n"}">${(wr*100).toFixed(0)}%</td>
+<td>${ef}</td>
+</tr>`;
+}).join("")+
+`</table>`;
+}
+
+/* ================= CALIBRACIÓN HISTÓRICA ================= */
+
 const bkt=x=>x>=66?2:x>=33?1:0;
-function calibrate(){const list=candles.slice(0,-1),k=curKey();
-  if(list.length<160){cal={key:"",pool:[],rows:[]};return}
-  const sig=k+"|"+list[list.length-1].t;if(cal.key===sig)return;
-  const r=[];
-  for(let i=Math.max(80,list.length-221);i<list.length-1;i++){const ev=votes(list.slice(0,i+1),false);if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;const s=score(ev,k);r.push([Math.abs(s),dirOf(s)===o?1:0,ev.pen])}
-  cal={key:sig,pool:r.map(x=>x[0]).sort((a,b)=>a-b),rows:[]};
-  cal.rows=r.map(x=>[Math.round(strOf(x[0])*(1-x[2])),x[1]])}
-function hitRate(sc){const x=cal.rows.filter(q=>bkt(q[0])===bkt(sc));return x.length>=15?{n:x.length,wr:x.reduce((s,q)=>s+q[1],0)/x.length}:null}
 
-/* ---------- Lectura en vivo ---------- */
+function strOf(s){
+const a=Math.abs(s);
+const p=cal.pool;
+
+if(p.length<30)return Math.min(100,Math.round(a*250));
+
+let i=0;
+while(i<p.length&&p[i]<=a)i++;
+
+return Math.round(i/p.length*100);
+}
+
+function calibrate(){
+const list=candles.slice(0,-1);
+const k=curKey();
+
+if(list.length<160){
+cal={key:"",pool:[],rows:[]};
+return;
+}
+
+const sig=k+"|"+list[list.length-1].t;
+if(cal.key===sig)return;
+
+const r=[];
+
+for(let i=Math.max(80,list.length-221);i<list.length-1;i++){
+const ev=votes(list.slice(0,i+1));
+if(!ev)continue;
+
+const nx=list[i+1];
+const o=nx.close>nx.open?1:nx.close<nx.open?-1:0;
+if(!o)continue;
+
+const s=score(ev,k);
+r.push([Math.abs(s),Math.sign(s)===o?1:0,ev.pen]);
+}
+
+cal={
+key:sig,
+pool:r.map(x=>x[0]).sort((a,b)=>a-b),
+rows:r.map(x=>[Math.round(strOf(x[0])*(1-x[2])),x[1]])
+};
+}
+
+function hitRate(sc){
+const x=cal.rows.filter(q=>bkt(q[0])===bkt(sc));
+
+if(x.length<15)return null;
+
+return{
+n:x.length,
+wr:x.reduce((s,q)=>s+q[1],0)/x.length
+};
+}
+
+/* ================= SEÑAL ================= */
+
+function showWait(reason){
+reading=null;
+
+$("sig").className="sig wait";
+$("sigDir").textContent="ESPERAR";
+$("sigSc").textContent="";
+$("sigBar").style.width="0%";
+$("sigTxt").textContent=reason;
+$("chips").innerHTML="";
+$("parts").innerHTML="";
+$("lvLeft").textContent="";
+}
+
 function analyze(){
-  const ev=votes(candles,true);
-  if(!ev){reading=null;$("sigDir").textContent="SIN DATOS";$("sigSc").textContent="";$("sigTxt").textContent="Aún no hay suficientes velas (80+). Pulsa Recargar.";$("chips").innerHTML="";$("sigBar").style.width="0";$("sig").className="sig";$("parts").innerHTML="";return}
-  calibrate();
-  const k=curKey(),tfk=$("tf").value,s=score(ev,k),d=s>0?1:s<0?-1:(ev.v.mo>=0?1:-1),newsPen=$("news").checked?.4:0;
-  const sc0=Math.round(strOf(s)*(1-Math.min(.6,ev.pen+newsPen))),F=ev.fl,cx=[],hr0=new Date().getUTCHours();
-  if(F.lat)cx.push("lat");if(F.quiet)cx.push("quiet");if(F.wild)cx.push("wild");if(F.irr)cx.push("irr");if(F.contra)cx.push("contra");if($("news").checked)cx.push("news");
-  if(ev.A>=25)cx.push("trend");else if(ev.A<20)cx.push("rango");if(sc0<35)cx.push("weak");cx.push(hr0<7?"s_asia":hr0<13?"s_eur":hr0<21?"s_ny":"s_noche");
-  const adj=adjFor(cx,tfk),sc=clip(Math.round(sc0*adj),0,100),hr=hitRate(sc),be=100/(100+pair.pay)*100;
-  const agree=IND.filter(([id])=>vs(ev.v[id])===d).length,against=IND.filter(([id])=>vs(ev.v[id])===-d).length,ch=[];
-  if(F.lat)ch.push("Mercado lateral");if(F.quiet)ch.push("Volatilidad baja");if(F.wild)ch.push("Volatilidad anormal");if(F.irr)ch.push("Activo irregular");if(F.contra)ch.push("Señales contradictorias");if($("news").checked)ch.push("Noticia fuerte");if(sc<35)ch.push("Señal débil");
-  const price=candles[candles.length-1].close;
-  reading={dir:d,sc,v:ev.v,price,n:++readN,t:Date.now(),ct:candles[candles.length-1].t,ctx:cx};
-  $("sig").className="sig "+(d>0?"up":"dn");
-  $("sigDir").textContent=d>0?"SUBE ▲":"BAJA ▼";
-  $("sigSc").textContent=sc+" / 100";
-  $("sigBar").style.width=Math.max(4,sc)+"%";
-  $("sigTxt").innerHTML=`Lectura #${readN} · ${new Date().toLocaleTimeString()} · precio ${price.toFixed(pair.dec)}<br>`+(hr?`Con señales así acertó <b>${(hr.wr*100).toFixed(0)}%</b> (${hr.n} velas · equilibrio ${be.toFixed(0)}%)<br>`:"")+`${agree} familias a favor · ${against} en contra`;
-  $("chips").innerHTML=ch.map(x=>`<span class="chip">${x}</span>`).join("")+(F.imp?'<span class="chip i">Impulso fuerte</span>':"")+(F.exh?'<span class="chip i">Agotamiento</span>':"")+(Math.abs(adj-1)>=.05?`<span class="chip i">Ajuste aprendido ${adj>1?"+":""}${Math.round((adj-1)*100)}%</span>`:"");
-  $("parts").innerHTML=IND.map(([id,nm])=>{const v=ev.v[id],a=accOf(k,id),q=vs(v);
-    return `<div class="it"><span>${nm}<br><span class="mu">${ev.note[id]}<br>peso ${(BASE[id]*(ev.rm[id]||1)*weightOf(k,id)).toFixed(2)} · acierto ${(a.acc*100).toFixed(0)}%</span></span><span class="${q>0?"u":q<0?"d":"n"}">${q>0?"SUBE":q<0?"BAJA":"Neutral"}<br><span class="mu">${v>=0?"+":""}${(v*100).toFixed(0)}</span></span></div>`}).join("");
-  $("msg").textContent="";tick()}
+/*
+Se excluye la última vela porque puede estar formándose.
+Todas las familias analizan únicamente velas cerradas.
+*/
+const closed=candles.slice(0,-1);
+const ev=votes(closed);
+
+if(!ev){
+showWait("No hay suficientes velas cerradas para analizar.");
+return;
+}
+
+calibrate();
+
+const k=curKey();
+const tfk=$("tf").value;
+const s=score(ev,k);
+
+const d=s>0?1:s<0?-1:0;
+const F=ev.fl;
+
+const cx=[];
+const hr0=new Date().getUTCHours();
+
+if(F.lat)cx.push("lat");
+if(F.quiet)cx.push("quiet");
+if(F.wild)cx.push("wild");
+if(F.irr)cx.push("irr");
+if(F.contra)cx.push("contra");
+if($("news").checked)cx.push("news");
+
+if(ev.A>=25)cx.push("trend");
+else if(ev.A<20)cx.push("rango");
+
+const newsPen=$("news").checked?.4:0;
+const sc0=Math.round(strOf(s)*(1-Math.min(.6,ev.pen+newsPen)));
+const adj=adjFor(cx,tfk);
+const sc=clip(Math.round(sc0*adj),0,100);
+
+const hr=hitRate(sc);
+const agree=IND.filter(([id])=>vs(ev.v[id])===d&&d!==0).length;
+const against=IND.filter(([id])=>vs(ev.v[id])===-d&&d!==0).length;
+
+const reasons=[];
+
+if(F.lat)reasons.push("Mercado lateral");
+if(F.quiet)reasons.push("Volatilidad baja");
+if(F.wild)reasons.push("Volatilidad anormal");
+if(F.irr)reasons.push("Activo irregular");
+if(F.contra)reasons.push("Señales contradictorias");
+if($("news").checked)reasons.push("Noticia fuerte");
+
+const blocked=
+d===0||
+sc<55||
+agree<4||
+against>=3||
+F.lat||
+F.wild||
+F.irr||
+F.contra||
+$("news").checked;
+
+const price=closed[closed.length-1].close;
+
+if(blocked){
+showWait(
+reasons.length?
+"Lectura descartada: "+reasons.join(", ")+". No hay suficiente confirmación.":
+"Las familias no tienen suficiente fuerza y acuerdo. No se genera entrada."
+);
+
+$("parts").innerHTML=IND.map(([id,nm])=>{
+const v=ev.v[id];
+const q=vs(v);
+
+return `<div class="it">
+<span>${nm}<br><span class="mu">${ev.note[id]}</span></span>
+<span class="${q>0?"u":q<0?"d":"n"}">${q>0?"SUBE":q<0?"BAJA":"NEUTRAL"}</span>
+</div>`;
+}).join("");
+
+return;
+}
+
+reading={
+dir:d,
+sc,
+v:ev.v,
+price,
+n:++readN,
+t:Date.now(),
+ct:closed[closed.length-1].t,
+ctx:cx
+};
+
+$("sig").className="sig "+(d>0?"up":"dn");
+$("sigDir").textContent=d>0?"SUBE ▲":"BAJA ▼";
+$("sigSc").textContent="Fuerza de señal: "+sc+"/100";
+$("sigBar").style.width=sc+"%";
+
+$("sigTxt").innerHTML=
+`Lectura #${readN} · ${new Date().toLocaleTimeString()}<br>
+Precio de la última vela cerrada: ${price.toFixed(pair.dec)}<br>
+${agree} familias a favor · ${against} en contra`+
+(hr?`<br>Histórico de este grupo: ${(hr.wr*100).toFixed(0)}% (${hr.n} muestras)`:"");
+
+$("chips").innerHTML=
+reasons.map(x=>`<span class="chip">${x}</span>`).join("")+
+(F.imp?'<span class="chip i">Impulso fuerte</span>':"")+
+(F.exh?'<span class="chip i">Agotamiento</span>':"");
+
+$("parts").innerHTML=IND.map(([id,nm])=>{
+const v=ev.v[id];
+const a=accOf(k,id);
+const q=vs(v);
+
+return `<div class="it">
+<span>${nm}<br>
+<span class="mu">${ev.note[id]}<br>
+Peso ${weightOf(k,id).toFixed(2)} · resultados reales ${a.n}</span>
+</span>
+<span class="${q>0?"u":q<0?"d":"n"}">
+${q>0?"SUBE":q<0?"BAJA":"NEUTRAL"}<br>
+<span class="mu">${v>=0?"+":""}${(v*100).toFixed(0)}</span>
+</span>
+</div>`;
+}).join("");
+
+$("msg").textContent="Análisis terminado. La lectura utiliza velas cerradas.";
+tick();
+}
+
+/* ================= LECTURA MANUAL ================= */
 
 async function readNow(){
-  const b=$("btnRead");b.disabled=true;b.textContent="Actualizando y analizando…";
-  reading=null;lastLearn={};cal={key:"",pool:[],rows:[]};
-  $("sigDir").textContent="ANALIZANDO…";$("sigSc").textContent="";$("sigBar").style.width="0";$("sig").className="sig";$("chips").innerHTML="";$("parts").innerHTML="";$("lvLeft").textContent="";$("msg").textContent="";$("sigTxt").textContent="Descargando datos nuevos…";
-  await new Promise(r=>setTimeout(r,60));
-  try{let ok=false;
-    if(ws&&ws.readyState===1&&!busy){try{await loadHistory(false);ok=true}catch(e){ok=false}}
-    if(ok){$("sigTxt").textContent="Calculando…";await new Promise(r=>setTimeout(r,30));learnIfNew();analyze()}else{await start()}
-  }catch(e){$("feed").textContent="Error: "+e.message;badge("ERROR",false)}
-  finally{b.disabled=false;b.textContent="📊 Leer gráfico ahora"}}
+const b=$("btnRead");
 
-/* ---------- Backtest y ranking ---------- */
-function btData(){const list=candles.slice(0,-1);if(list.length<160)return null;
-  learn();calibrate();
-  const k=curKey(),split=Math.floor(list.length*.6),sc=[];
-  for(let i=split;i<list.length-1;i++){const ev=votes(list.slice(0,i+1),false);if(!ev)continue;const nx=list[i+1],o=nx.close>nx.open?1:nx.close<nx.open?-1:0;if(!o)continue;const s=score(ev,k);sc.push([Math.round(strOf(s)*(1-ev.pen)),dirOf(s)===o?1:0])}
-  return sc}
-function backtest(){const sc=btData();
-  if(!sc){$("btOut").textContent="Aún no hay suficientes velas. Espera a que cargue.";return}
-  renderLearn();
-  const be=100/(100+pair.pay),B=[["Todas",0,101],["Baja (0–33)",0,33],["Media (33–66)",33,66],["Alta (66+)",66,101]];
-  const rows=B.map(([nm,a,b])=>{const x=sc.filter(q=>q[0]>=a&&q[0]<b),t=x.length,w=x.reduce((s,q)=>s+q[1],0),wr=t?w/t:0,ev=t?wr*pair.pay/100-(1-wr):0;return{nm,t,w,wr,ev,ok:t>=100&&wr>be+.02}});
-  $("btOut").innerHTML=`<table><tr><th>Puntuación</th><th>Ops</th><th>Gan-Perd</th><th>Acierto</th><th>Por $1</th></tr>`+rows.map(r=>`<tr><td>${r.nm}</td><td>${r.t}</td><td>${r.w}-${r.t-r.w}</td><td class="${r.ok?"u":"d"}">${r.t?(r.wr*100).toFixed(1)+"%":"--"}</td><td class="${r.ev>0?"u":"d"}">${r.ev>=0?"+":""}${r.ev.toFixed(3)}</td></tr>`).join("")+
-  `</table><div class="mu warn">Equilibrio con payout ${pair.pay}%: <b>${(be*100).toFixed(1)}%</b>. El backtest usa velas cerradas, así que la lectura en vivo puede variar un poco. Con menos de 100 operaciones o menos de 2 puntos sobre el equilibrio puede ser suerte. Ninguna estrategia garantiza ganancias.</div>`}
+b.disabled=true;
+b.textContent="ACTUALIZANDO...";
+
+reading=null;
+cal={key:"",pool:[],rows:[]};
+
+$("sigDir").textContent="ANALIZANDO...";
+$("sigSc").textContent="";
+$("sigBar").style.width="0%";
+$("sig").className="sig";
+$("chips").innerHTML="";
+$("parts").innerHTML="";
+$("sigTxt").textContent="Actualizando datos del mercado...";
+
+try{
+if(ws&&ws.readyState===1&&!busy){
+await loadHistory(false);
+}else{
+await start();
+}
+
+if(candles.length){
+analyze();
+}
+}catch(e){
+$("feed").textContent="Error: "+e.message;
+showWait("No se pudo completar la lectura.");
+}finally{
+b.disabled=false;
+b.textContent="📊 ANALIZAR AHORA";
+}
+}
+
+/* ================= BACKTEST ================= */
+
+function btData(){
+const list=candles.slice(0,-1);
+
+if(list.length<160)return null;
+
+const split=Math.floor(list.length*.6);
+const k=curKey();
+const sc=[];
+
+/*
+El 60% inicial queda separado del 40% de prueba.
+No se entrena con el tramo que se está evaluando.
+*/
+
+for(let i=split;i<list.length-1;i++){
+const ev=votes(list.slice(0,i+1));
+if(!ev)continue;
+
+const nx=list[i+1];
+const o=nx.close>nx.open?1:nx.close<nx.open?-1:0;
+if(!o)continue;
+
+const s=score(ev,k);
+const strength=Math.round(strOf(s)*(1-ev.pen));
+
+sc.push([
+strength,
+Math.sign(s)===o?1:0
+]);
+}
+
+return sc;
+}
+
+function backtest(){
+const sc=btData();
+
+if(!sc){
+$("btOut").textContent="No hay suficientes velas para el backtest.";
+return;
+}
+
+const be=100/(100+pair.pay);
+
+const B=[
+["Todas",0,101],
+["Baja (0–33)",0,33],
+["Media (33–65)",33,66],
+["Alta (66+)",66,101]
+];
+
+const rows=B.map(([nm,a,b])=>{
+const x=sc.filter(q=>q[0]>=a&&q[0]<b);
+const t=x.length;
+const w=x.reduce((s,q)=>s+q[1],0);
+const wr=t?w/t:0;
+const ev=t?wr*pair.pay/100-(1-wr):0;
+
+return{nm,t,w,wr,ev,ok:t>=100&&wr>be+.02};
+});
+
+$("btOut").innerHTML=
+`<table>
+<tr><th>Puntuación</th><th>Ops</th><th>Gan-Perd</th><th>Acierto</th><th>Por $1</th></tr>`+
+rows.map(r=>`
+<tr>
+<td>${r.nm}</td>
+<td>${r.t}</td>
+<td>${r.w}-${r.t-r.w}</td>
+<td class="${r.ok?"u":"d"}">${r.t?(r.wr*100).toFixed(1)+"%":"--"}</td>
+<td class="${r.ev>0?"u":"d"}">${r.ev>=0?"+":""}${r.ev.toFixed(3)}</td>
+</tr>`).join("")+
+`</table>
+<div class="mu warn">
+Equilibrio teórico con payout ${pair.pay}%: ${(be*100).toFixed(1)}%.
+El resultado histórico no garantiza resultados futuros.
+</div>`;
+}
+
+/* ================= RANKING ================= */
+
 async function ranking(){
-  if(!ws||ws.readyState!==1||busy){$("rkOut").textContent="Espera a que cargue el gráfico (o pulsa Recargar) y vuelve a intentar.";return}
-  const b=$("btnRank");b.disabled=true;busy=true;const sv={pair,candles,htf},tfk=$("tf").value,res=[];
-  try{
-    for(let i=0;i<PAIRS.length;i++){const p=PAIRS[i];$("rkOut").textContent="Analizando "+p.name+" ("+(i+1)+"/"+PAIRS.length+")…";
-      try{const q=(g,n)=>({ticks_history:p.sym,style:"candles",granularity:g,count:n,end:"latest",adjust_start_time:1});
-        const [m,a,c2]=await Promise.all([send(q(TFS[tfk],500)),send(q(HT[tfk][0],300)).catch(()=>({})),send(q(HT[tfk][1],300)).catch(()=>({}))]);
-        if(!m.candles||m.candles.length<200)continue;
-        pair=p;candles=m.candles.map(toC);htf=[a.candles?a.candles.map(toC):[],c2.candles?c2.candles.map(toC):[]];
-        const sc=btData();if(!sc||!sc.length)continue;
-        const t=sc.length,w=sc.reduce((s,x)=>s+x[1],0),hi=sc.filter(x=>x[0]>=66),hw=hi.reduce((s,x)=>s+x[1],0);
-        res.push({name:p.name,t,wr:w/t,hn:hi.length,hwr:hi.length?hw/hi.length:null,be:100/(100+p.pay)/100,pay:p.pay})
-      }catch(e){}
-      await new Promise(r=>setTimeout(r,20))}
-  }finally{pair=sv.pair;candles=sv.candles;htf=sv.htf;busy=false;b.disabled=false;cal={key:"",pool:[],rows:[]};try{await loadHistory(false)}catch(e){};learnIfNew()}
-  res.sort((a,b)=>(b.wr-b.be)-(a.wr-a.be));
-  $("rkOut").innerHTML=res.length?`<table><tr><th>Par</th><th>Ops</th><th>Acierto</th><th>Alta (66+)</th><th>Por $1</th></tr>`+res.map(r=>{const ev=r.wr*r.pay/100-(1-r.wr),ok=r.t>=100&&r.wr>r.be+.02;
-    return `<tr><td>${r.name}</td><td>${r.t}</td><td class="${ok?"u":"d"}">${(r.wr*100).toFixed(1)}%</td><td>${r.hwr===null?"--":(r.hwr*100).toFixed(0)+"% ("+r.hn+")"}</td><td class="${ev>0?"u":"d"}">${ev>=0?"+":""}${ev.toFixed(3)}</td></tr>`}).join("")+
-    `</table><div class="mu warn">Temporalidad ${$("tf").selectedOptions[0].text.split(" ·")[0]}. Verde = supera el equilibrio por más de 2 puntos con 100 o más pruebas. Es una foto de las últimas velas: puede cambiar en horas.</div>`:'<div class="mu">No se pudieron cargar los pares. Prueba de nuevo.</div>'}
+if(!ws||ws.readyState!==1||busy){
+$("rkOut").textContent="Espera a que carguen los datos.";
+return;
+}
 
-/* ---------- Gráfico ---------- */
-function render(){$("pairLabel").textContent=pair.name;$("payLabel").textContent="· payout ref. "+pair.pay+"%";
-  if(candles.length)$("price").textContent=candles[candles.length-1].close.toFixed(pair.dec);
-  $("clock").textContent="Datos "+new Date().toLocaleTimeString();draw()}
-function draw(){const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
-  if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);if(candles.length<2)return;
-  const N=45,vis=candles.slice(-N),c=candles.map(x=>x.close),off=candles.length-vis.length,e9=ema(c,9).slice(off),e21=ema(c,21).slice(off);
-  const bbs=vis.map((_,i)=>{const end=off+i+1;return end>=20?boll(c.slice(0,end)):null});
-  let mn=Infinity,mx=-Infinity;vis.forEach(x=>{mn=Math.min(mn,x.low);mx=Math.max(mx,x.high)});bbs.forEach(b=>{if(b){mn=Math.min(mn,b.l);mx=Math.max(mx,b.u)}});
-  const pad=(mx-mn)*.08||1e-4;mn-=pad;mx+=pad;
-  const y=p=>h-10-(p-mn)/(mx-mn)*(h-20),sw=(w-16)/vis.length,cw=Math.max(3,sw*.6),X=i=>8+i*sw+sw/2;
-  ctx.strokeStyle="rgba(138,152,176,.12)";ctx.lineWidth=1;for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(0,h/5*i);ctx.lineTo(w,h/5*i);ctx.stroke()}
-  const line=(arr,col,wd)=>{ctx.strokeStyle=col;ctx.lineWidth=wd;ctx.beginPath();let s=false;arr.forEach((v,i)=>{if(v==null)return;s?ctx.lineTo(X(i),y(v)):ctx.moveTo(X(i),y(v));s=true});ctx.stroke()};
-  line(bbs.map(b=>b&&b.u),"rgba(138,152,176,.5)",1);line(bbs.map(b=>b&&b.l),"rgba(138,152,176,.5)",1);
-  vis.forEach((k,i)=>{const col=k.close>=k.open?"#22c58b":"#f0525d";ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(X(i),y(k.high));ctx.lineTo(X(i),y(k.low));ctx.stroke();
-    ctx.fillRect(X(i)-cw/2,Math.min(y(k.open),y(k.close)),cw,Math.max(1.5,Math.abs(y(k.close)-y(k.open))))});
-  line(e9,"#4c8dff",1.6);line(e21,"#f5a524",1.6)}
+const b=$("btnRank");
+b.disabled=true;
+busy=true;
 
-/* ---------- Registro: tú marcas Ganada o Perdida y el bot aprende ---------- */
+const sv={pair,candles,htf};
+const tfk=$("tf").value;
+const res=[];
+
+try{
+for(let i=0;i<PAIRS.length;i++){
+const p=PAIRS[i];
+
+$("rkOut").textContent=
+"Analizando "+p.name+" ("+(i+1)+"/"+PAIRS.length+")...";
+
+try{
+const q=(g,n)=>({
+ticks_history:p.sym,
+style:"candles",
+granularity:g,
+count:n,
+end:"latest",
+adjust_start_time:1
+});
+
+const [m,a,c2]=await Promise.all([
+send(q(TFS[tfk],500)),
+send(q(HT[tfk][0],300)).catch(()=>({})),
+send(q(HT[tfk][1],300)).catch(()=>({}))
+]);
+
+if(!m.candles||m.candles.length<200)continue;
+
+pair=p;
+candles=m.candles.map(toC);
+
+htf=[
+a.candles?a.candles.map(toC):[],
+c2.candles?c2.candles.map(toC):[]
+];
+
+const sc=btData();
+if(!sc||!sc.length)continue;
+
+const t=sc.length;
+const w=sc.reduce((s,x)=>s+x[1],0);
+
+res.push({
+name:p.name,
+t,
+wr:w/t,
+be:100/(100+p.pay)/100,
+pay:p.pay
+});
+
+}catch(e){}
+
+await new Promise(r=>setTimeout(r,20));
+}
+}finally{
+pair=sv.pair;
+candles=sv.candles;
+htf=sv.htf;
+busy=false;
+b.disabled=false;
+cal={key:"",pool:[],rows:[]};
+
+try{await loadHistory(false)}catch(e){}
+}
+
+res.sort((a,b)=>(b.wr-b.be)-(a.wr-a.be));
+
+$("rkOut").innerHTML=res.length?
+`<table>
+<tr><th>Activo</th><th>Ops</th><th>Acierto</th><th>Por $1</th></tr>`+
+res.map(r=>{
+const ev=r.wr*r.pay/100-(1-r.wr);
+const ok=r.t>=100&&r.wr>r.be+.02;
+
+return `<tr>
+<td>${r.name}</td>
+<td>${r.t}</td>
+<td class="${ok?"u":"d"}">${(r.wr*100).toFixed(1)}%</td>
+<td class="${ev>0?"u":"d"}">${ev>=0?"+":""}${ev.toFixed(3)}</td>
+</tr>`;
+}).join("")+
+`</table>
+<div class="mu warn">El ranking utiliza datos históricos. No significa que el activo vaya a mantener ese rendimiento.</div>`
+:'<div class="mu">No se pudieron cargar los activos.</div>';
+}
+
+/* ================= GRÁFICO ================= */
+
+function render(){
+$("pairLabel").textContent=pair.name;
+$("payLabel").textContent="· payout de referencia "+pair.pay+"%";
+
+if(candles.length){
+$("price").textContent=candles[candles.length-1].close.toFixed(pair.dec);
+}
+
+$("clock").textContent=new Date().toLocaleTimeString();
+draw();
+}
+
+function draw(){
+const dpr=window.devicePixelRatio||1;
+const w=cv.clientWidth;
+const h=cv.clientHeight;
+
+if(!w||!h)return;
+
+if(cv.width!==Math.round(w*dpr)){
+cv.width=Math.round(w*dpr);
+cv.height=Math.round(h*dpr);
+}
+
+ctx.setTransform(dpr,0,0,dpr,0,0);
+ctx.clearRect(0,0,w,h);
+
+if(candles.length<2)return;
+
+const N=45;
+const vis=candles.slice(-N);
+const c=candles.map(x=>x.close);
+const off=candles.length-vis.length;
+
+const e9=ema(c,9).slice(off);
+const e21=ema(c,21).slice(off);
+
+const bbs=vis.map((_,i)=>{
+const end=off+i+1;
+return end>=20?boll(c.slice(0,end)):null;
+});
+
+let mn=Infinity,mx=-Infinity;
+
+vis.forEach(x=>{
+mn=Math.min(mn,x.low);
+mx=Math.max(mx,x.high);
+});
+
+bbs.forEach(b=>{
+if(b){
+mn=Math.min(mn,b.l);
+mx=Math.max(mx,b.u);
+}
+});
+
+const pad=(mx-mn)*.08||1e-4;
+mn-=pad;
+mx+=pad;
+
+const y=p=>h-10-(p-mn)/(mx-mn)*(h-20);
+const sw=(w-16)/vis.length;
+const cw=Math.max(3,sw*.6);
+const X=i=>8+i*sw+sw/2;
+
+ctx.strokeStyle="rgba(138,152,176,.12)";
+ctx.lineWidth=1;
+
+for(let i=1;i<5;i++){
+ctx.beginPath();
+ctx.moveTo(0,h/5*i);
+ctx.lineTo(w,h/5*i);
+ctx.stroke();
+}
+
+const line=(arr,col,wd)=>{
+ctx.strokeStyle=col;
+ctx.lineWidth=wd;
+ctx.beginPath();
+let s=false;
+
+arr.forEach((v,i)=>{
+if(v==null)return;
+if(s)ctx.lineTo(X(i),y(v));
+else ctx.moveTo(X(i),y(v));
+s=true;
+});
+
+ctx.stroke();
+};
+
+line(bbs.map(b=>b&&b.u),"rgba(138,152,176,.5)",1);
+line(bbs.map(b=>b&&b.l),"rgba(138,152,176,.5)",1);
+
+vis.forEach((k,i)=>{
+const col=k.close>=k.open?"#22c58b":"#f0525d";
+
+ctx.strokeStyle=col;
+ctx.fillStyle=col;
+ctx.lineWidth=1.2;
+
+ctx.beginPath();
+ctx.moveTo(X(i),y(k.high));
+ctx.lineTo(X(i),y(k.low));
+ctx.stroke();
+
+ctx.fillRect(
+X(i)-cw/2,
+Math.min(y(k.open),y(k.close)),
+cw,
+Math.max(1.5,Math.abs(y(k.close)-y(k.open)))
+);
+});
+
+line(e9,"#4c8dff",1.6);
+line(e21,"#f5a524",1.6);
+}
+
+/* ================= REGISTRO ================= */
+
 function register(){
-  if(!reading){$("msg").textContent="Primero pulsa “Leer gráfico ahora”.";return}
-  if(Date.now()-reading.t>30000){$("msg").textContent="La lectura tiene más de 30 s. Pulsa “Leer gráfico ahora” otra vez.";return}
-  log.unshift({id:Date.now()+""+Math.floor(Math.random()*1000),pair:pair.sym,name:pair.name,pay:pair.pay,tf:$("tf").value,dir:reading.dir,sc:reading.sc,v:reading.v,ctx:reading.ctx,entry:reading.price,dec:pair.dec,t:Date.now(),res:null});
-  save();renderLog();$("msg").textContent="Señal registrada. Opera y, al vencer, pulsa Ganada o Perdida."}
-function setRes(id,res){const o=log.find(x=>x.id===id);if(!o||o.res)return;
-  o.res=res;const act=res==="win"?o.dir:-o.dir,k=keyOf(o.pair,o.tf),S=(stats[k]=stats[k]||{});
-  IND.forEach(([f])=>{const q=vs((o.v||{})[f]||0);if(!q)return;S[f]=S[f]||{};S[f].rt=(S[f].rt||0)+1;if(q===act)S[f].rw=(S[f].rw||0)+1});
-  const C=ctxS[o.tf]=ctxS[o.tf]||{};["all",...(o.ctx||[])].forEach(c=>{const x=C[c]=C[c]||{w:0,t:0};x.t++;if(res==="win")x.w++});
-  saveStats();saveCtx();save();renderLog();renderLearn();renderDiag();
-  $("msg").textContent=(res==="win"?"✅ Ganada":"❌ Perdida")+" guardada. El bot aprendió de esta señal ("+o.name+")."}
-function markLatest(res){const o=log.find(x=>!x.res);
-  if(!o){$("msg").textContent="No hay señal pendiente. Pulsa “Registrar señal” al entrar en la operación.";return}
-  setRes(o.id,res)}
+if(!reading){
+$("msg").textContent="Primero analiza el gráfico.";
+return;
+}
+
+if(Date.now()-reading.t>30000){
+$("msg").textContent="La lectura tiene más de 30 segundos. Analiza nuevamente.";
+return;
+}
+
+log.unshift({
+id:Date.now()+"",
+pair:pair.sym,
+name:pair.name,
+pay:pair.pay,
+tf:$("tf").value,
+dir:reading.dir,
+sc:reading.sc,
+v:reading.v,
+ctx:reading.ctx,
+entry:reading.price,
+dec:pair.dec,
+t:Date.now(),
+res:null
+});
+
+save();
+renderLog();
+
+$("msg").textContent="Señal registrada. Marca el resultado cuando termine tu operación.";
+}
+
+function setRes(id,res){
+const o=log.find(x=>x.id===id);
+
+if(!o||o.res)return;
+
+const act=res==="win"?o.dir:-o.dir;
+const k=keyOf(o.pair,o.tf);
+const S=stats[k]=stats[k]||{};
+
+IND.forEach(([f])=>{
+const q=vs((o.v||{})[f]||0);
+if(!q)return;
+
+S[f]=S[f]||{};
+S[f].rt=(S[f].rt||0)+1;
+
+if(q===act){
+S[f].rw=(S[f].rw||0)+1;
+}
+});
+
+const C=ctxS[o.tf]=ctxS[o.tf]||{};
+
+["all",...(o.ctx||[])].forEach(c=>{
+const x=C[c]=C[c]||{w:0,t:0};
+x.t++;
+if(res==="win")x.w++;
+});
+
+o.res=res;
+
+saveStats();
+saveCtx();
+save();
+
+renderLog();
+renderLearn();
+renderDiag();
+
+$("msg").textContent=
+(res==="win"?"Ganada":"Perdida")+
+" guardada. Se actualizaron las estadísticas.";
+}
+
 window.setRes=setRes;
-function renderLog(){const done=log.filter(o=>o.res==="win"||o.res==="loss"),w=done.filter(o=>o.res==="win").length;
-  const ap=done.length?done.reduce((s,o)=>s+o.pay,0)/done.length:pair.pay,be=100/(100+ap);
-  $("kOps").textContent=done.length;$("kWr").textContent=done.length?(w/done.length*100).toFixed(1)+"%":"--";$("kWL").textContent=w+"-"+(done.length-w);$("kBe").textContent=(be*100).toFixed(1)+"%";
-  const l10=done.slice(0,10),w10=l10.filter(o=>o.res==="win").length,st=$("streak");
-  if(l10.length>=10&&w10/10<be){st.style.display="block";st.textContent="Racha floja: ganaste "+w10+" de tus últimas 10, por debajo del equilibrio. Revisa “Dónde falla el bot” o considera parar."}else st.style.display="none";
-  $("hist").innerHTML=log.length?log.slice(0,30).map(o=>{const r=o.res==="win"?'<span class="u">Ganada</span>':o.res==="loss"?'<span class="d">Perdida</span>':`<span><span class="n">Pendiente</span><button class="mini win" onclick="setRes('${o.id}','win')">✓</button><button class="mini los" onclick="setRes('${o.id}','loss')">✗</button></span>`;
-    return `<div class="it"><span><b>${o.name||o.pair}</b> ${o.dir>0?'<span class="u">SUBE</span>':'<span class="d">BAJA</span>'} <span class="mu">${o.tf} · ${o.sc}/100 · ${new Date(o.t).toLocaleTimeString()} · ${o.entry.toFixed(o.dec)}</span></span>${r}</div>`}).join(""):'<div class="mu">Registra cada señal que operes y marca su resultado.</div>'}
 
-/* ---------- Conexión a Deriv ---------- */
-const badge=(t,ok=true)=>{$("badge").textContent=t;$("badge").classList.toggle("bad",!ok)};
-const toC=c=>({t:+c.epoch,open:+c.open,high:+c.high,low:+c.low,close:+c.close});
-function send(o){return new Promise((res,rej)=>{if(!ws||ws.readyState!==1)return rej(new Error("sin conexión"));const id=++reqId;o.req_id=id;pend[id]=res;ws.send(JSON.stringify(o));
-  setTimeout(()=>{if(pend[id]){delete pend[id];rej(new Error("Deriv no respondió a tiempo"))}},12000)})}
-function connect(url){return new Promise((resolve,reject)=>{const my=gen;let opened=false,done=false,w;
-  try{w=new WebSocket(url)}catch(e){return reject(new Error("el navegador bloqueó la conexión"))}
-  ws=w;const fail=m=>{if(done)return;done=true;clearTimeout(tm);try{w.close()}catch(e){};reject(new Error(m))},tm=setTimeout(()=>fail("tiempo agotado"),7000);
-  w.onopen=()=>{if(done)return;opened=true;done=true;clearTimeout(tm);resolve()};
-  w.onerror=()=>fail("conexión rechazada");
-  w.onclose=()=>{if(!opened)fail("conexión cerrada");else if(my===gen)badge("DESCONECTADO",false)};
-  w.onmessage=e=>{if(my!==gen)return;const m=JSON.parse(e.data);
-    if(m.req_id&&pend[m.req_id]){const f=pend[m.req_id];delete pend[m.req_id];f(m)}
-    if(!busy&&m.msg_type==="ohlc"&&m.ohlc&&candles.length){const o=m.ohlc,c={t:+o.open_time,open:+o.open,high:+o.high,low:+o.low,close:+o.close},last=candles[candles.length-1];
-      if(c.t===last.t){candles[candles.length-1]=c;render()}
-      else if(c.t>last.t){candles.push(c);if(candles.length>520)candles.shift();render()}}}})}
-async function loadHistory(sub){const tfk=$("tf").value,q=(g,n)=>({ticks_history:pair.sym,style:"candles",granularity:g,count:n,end:"latest",adjust_start_time:1});
-  const r1=q(TFS[tfk],500);if(sub)r1.subscribe=1;
-  const [m,a,b]=await Promise.all([send(r1),send(q(HT[tfk][0],300)).catch(()=>({})),send(q(HT[tfk][1],300)).catch(()=>({}))]);
-  if(m.error)throw new Error(m.error.message||"Deriv devolvió un error");
-  if(!m.candles||!m.candles.length)throw new Error("Sin velas para este par (¿mercado cerrado?)");
-  candles=m.candles.map(toC);htf=[a.candles?a.candles.map(toC):[],b.candles?b.candles.map(toC):[]];
-  render();badge("DERIV EN VIVO");$("feed").textContent="Velas de "+pair.name+" desde Deriv · "+new Date().toLocaleTimeString()}
-function stop(){gen++;pend={};busy=false;if(ws){try{ws.close()}catch(e){}ws=null}}
-async function start(){stop();const my=gen;candles=[];htf=[[],[]];reading=null;lastLearn={};cal={key:"",pool:[],rows:[]};render();renderLearn();renderDiag();badge("CONECTANDO",false);
-  $("sigDir").textContent="SIN LECTURA";$("sigSc").textContent="";$("sigBar").style.width="0";$("sig").className="sig";$("chips").innerHTML="";$("parts").innerHTML="";$("lvLeft").textContent="";$("sigTxt").textContent="Cargando datos…";
-  const errs=[];
-  for(let i=0;i<ENDPOINTS.length;i++){$("feed").textContent="Conectando con Deriv, servidor "+(i+1)+" de "+ENDPOINTS.length+"…";
-    try{await connect(ENDPOINTS[i]);await loadHistory(true);if(my!==gen)return;learnIfNew();analyze();return}
-    catch(e){if(my!==gen)return;errs.push("servidor "+(i+1)+": "+e.message);if(ws){ws.onclose=null;try{ws.close()}catch(x){}}}}
-  badge("ERROR DE RED",false);$("sigDir").textContent="SIN DATOS";$("sigTxt").textContent="No se pudo cargar";
-  $("feed").textContent="No se pudo cargar. "+errs.join(" · ")+". Ábrelo en Chrome o Safari, no en una vista previa."}
+function markLatest(res){
+const o=log.find(x=>!x.res);
 
-/* ---------- Contadores en vivo ---------- */
-function tick(){const s=TFS[$("tf").value],left=s-Math.floor(Date.now()/1000)%s,mm=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
-  $("cd").textContent="Vela nueva en "+mm;
-  if(reading){const age=Math.floor((Date.now()-reading.t)/1000);
-    $("lvLeft").textContent="Lectura hecha hace "+age+"s"+(age>30?" · ya está vieja, pulsa Leer gráfico ahora":" · la vela cierra en "+mm)}}
+if(!o){
+$("msg").textContent="No hay operaciones pendientes.";
+return;
+}
 
-/* ---------- Eventos ---------- */
-$("pair").onchange=()=>{pair=PAIRS[+$("pair").value];start()};$("tf").onchange=start;
-$("btnReload").onclick=start;$("btnBt").onclick=backtest;$("btnReg").onclick=register;$("btnRead").onclick=readNow;$("btnRank").onclick=ranking;
-$("btnWin").onclick=()=>markLatest("win");$("btnLos").onclick=()=>markLatest("loss");
-$("news").onchange=()=>{if(candles.length&&!busy)analyze()};
-$("btnClear").onclick=()=>{log=[];ctxS={};save();saveCtx();renderLog();renderDiag()};
-$("btnReset").onclick=()=>{stats={};lastLearn={};cal={key:"",pool:[],rows:[]};saveStats();learnIfNew();renderLearn()};
-setInterval(tick,1000);window.addEventListener("resize",draw);
-renderLog();renderLearn();renderDiag();start();
+setRes(o.id,res);
+}
+
+function renderLog(){
+const done=log.filter(o=>o.res==="win"||o.res==="loss");
+const w=done.filter(o=>o.res==="win").length;
+
+const ap=done.length?
+done.reduce((s,o)=>s+o.pay,0)/done.length:
+pair.pay;
+
+const be=100/(100+ap);
+
+$("kOps").textContent=done.length;
+$("kWr").textContent=done.length?
+(w/done.length*100).toFixed(1)+"%":"--";
+
+$("kWL").textContent=w+"-"+(done.length-w);
+$("kBe").textContent=(be*100).toFixed(1)+"%";
+
+const l10=done.slice(0,10);
+const w10=l10.filter(o=>o.res==="win").length;
+const st=$("streak");
+
+if(l10.length>=10&&w10/10<be){
+st.style.display="block";
+st.textContent=
+"Atención: tus últimas 10 operaciones están por debajo del equilibrio. Revisa los resultados antes de seguir.";
+}else{
+st.style.display="none";
+}
+
+$("hist").innerHTML=log.length?
+log.slice(0,30).map(o=>{
+const r=o.res==="win"?
+'<span class="u">Ganada</span>':
+o.res==="loss"?
+'<span class="d">Perdida</span>':
+`<span>
+<span class="n">Pendiente</span>
+<button class="mini win" onclick="setRes('${o.id}','win')">✓</button>
+<button class="mini los" onclick="setRes('${o.id}','loss')">✗</button>
+</span>`;
+
+return `<div class="it">
+<span>
+<b>${o.name||o.pair}</b>
+${o.dir>0?'<span class="u">SUBE</span>':'<span class="d">BAJA</span>'}
+<span class="mu">${o.tf} · ${o.sc}/100 · ${new Date(o.t).toLocaleTimeString()}</span>
+</span>
+${r}
+</div>`;
+}).join("")
+:'<div class="mu">Todavía no hay operaciones registradas.</div>';
+}
+
+/* ================= CONEXIÓN DERIV ================= */
+
+const badge=(t,ok=true)=>{
+$("badge").textContent=t;
+$("badge").classList.toggle("bad",!ok);
+};
+
+const toC=c=>({
+t:+c.epoch,
+open:+c.open,
+high:+c.high,
+low:+c.low,
+close:+c.close
+});
+
+function send(o){
+return new Promise((res,rej)=>{
+if(!ws||ws.readyState!==1){
+return rej(new Error("Sin conexión"));
+}
+
+const id=++reqId;
+o.req_id=id;
+pend[id]=res;
+
+try{
+ws.send(JSON.stringify(o));
+}catch(e){
+delete pend[id];
+return rej(e);
+}
+
+setTimeout(()=>{
+if(pend[id]){
+delete pend[id];
+rej(new Error("Deriv no respondió a tiempo"));
+}
+},12000);
+});
+}
+
+function connect(url){
+return new Promise((resolve,reject)=>{
+const my=gen;
+let opened=false;
+let done=false;
+let w;
+
+try{
+w=new WebSocket(url);
+}catch(e){
+return reject(new Error("El navegador bloqueó la conexión"));
+}
+
+ws=w;
+
+const fail=m=>{
+if(done)return;
+done=true;
+clearTimeout(tm);
+
+try{w.close()}catch(e){}
+
+reject(new Error(m));
+};
+
+const tm=setTimeout(()=>fail("Tiempo agotado"),7000);
+
+w.onopen=()=>{
+if(done)return;
+opened=true;
+done=true;
+clearTimeout(tm);
+resolve();
+};
+
+w.onerror=()=>fail("Conexión rechazada");
+
+w.onclose=()=>{
+if(!opened)fail("Conexión cerrada");
+else if(my===gen)badge("DESCONECTADO",false);
+};
+
+w.onmessage=e=>{
+if(my!==gen)return;
+
+let m;
+
+try{
+m=JSON.parse(e.data);
+}catch(err){
+return;
+}
+
+if(m.req_id&&pend[m.req_id]){
+const f=pend[m.req_id];
+delete pend[m.req_id];
+f(m);
+}
+
+if(!busy&&m.msg_type==="ohlc"&&m.ohlc&&candles.length){
+const o=m.ohlc;
+
+const c={
+t:+o.open_time,
+open:+o.open,
+high:+o.high,
+low:+o.low,
+close:+o.close
+};
+
+const last=candles[candles.length-1];
+
+if(c.t===last.t){
+candles[candles.length-1]=c;
+render();
+}else if(c.t>last.t){
+candles.push(c);
+if(candles.length>520)candles.shift();
+render();
+}
+}
+};
+});
+}
+
+async function loadHistory(sub){
+const tfk=$("tf").value;
+
+const q=(g,n)=>({
+ticks_history:pair.sym,
+style:"candles",
+granularity:g,
+count:n,
+end:"latest",
+adjust_start_time:1
+});
+
+const r1=q(TFS[tfk],500);
+if(sub)r1.subscribe=1;
+
+const [m,a,b]=await Promise.all([
+send(r1),
+send(q(HT[tfk][0],300)).catch(()=>({})),
+send(q(HT[tfk][1],300)).catch(()=>({}))
+]);
+
+if(m.error){
+throw new Error(m.error.message||"Error de Deriv");
+}
+
+if(!m.candles||!m.candles.length){
+throw new Error("No hay velas disponibles para este activo.");
+}
+
+candles=m.candles.map(toC);
+
+htf=[
+a.candles?a.candles.map(toC):[],
+b.candles?b.candles.map(toC):[]
+];
+
+render();
+badge("DERIV EN VIVO");
+$("feed").textContent=
+"Datos de "+pair.name+" · "+new Date().toLocaleTimeString();
+}
+
+function stop(){
+gen++;
+pend={};
+busy=false;
+
+if(ws){
+try{ws.close()}catch(e){}
+ws=null;
+}
+}
+
+async function start(){
+stop();
+
+const my=gen;
+
+candles=[];
+htf=[[],[]];
+reading=null;
+cal={key:"",pool:[],rows:[]};
+
+render();
+renderLearn();
+renderDiag();
+
+badge("CONECTANDO",false);
+showWait("Conectando y descargando velas...");
+
+const errs=[];
+
+for(let i=0;i<ENDPOINTS.length;i++){
+$("feed").textContent=
+"Conectando con Deriv, servidor "+(i+1)+"...";
+
+try{
+await connect(ENDPOINTS[i]);
+await loadHistory(true);
+
+if(my!==gen)return;
+
+return;
+
+}catch(e){
+if(my!==gen)return;
+
+errs.push(e.message);
+
+if(ws){
+ws.onclose=null;
+try{ws.close()}catch(x){}
+}
+}
+}
+
+badge("ERROR DE RED",false);
+showWait("No se pudieron cargar los datos.");
+
+$("feed").textContent=
+"No se pudo conectar: "+errs.join(" · ")+
+". Abre la página en Safari o Chrome.";
+}
+
+/* ================= TEMPORIZADOR ================= */
+
+function tick(){
+const s=TFS[$("tf").value];
+const left=s-Math.floor(Date.now()/1000)%s;
+
+const mm=
+String(Math.floor(left/60)).padStart(2,"0")+":"+
+String(left%60).padStart(2,"0");
+
+$("cd").textContent="Vela nueva en "+mm;
+
+if(reading){
+const age=Math.floor((Date.now()-reading.t)/1000);
+
+$("lvLeft").textContent=
+"Lectura hecha hace "+age+" segundos"+
+(age>30?" · lectura vencida":"");
+}
+}
+
+/* ================= EVENTOS ================= */
+
+$("pair").onchange=()=>{
+pair=PAIRS[+$("pair").value];
+start();
+};
+
+$("tf").onchange=start;
+$("btnReload").onclick=start;
+$("btnBt").onclick=backtest;
+$("btnReg").onclick=register;
+$("btnRead").onclick=readNow;
+$("btnRank").onclick=ranking;
+
+$("btnWin").onclick=()=>markLatest("win");
+$("btnLos").onclick=()=>markLatest("loss");
+
+$("news").onchange=()=>{
+if(candles.length)analyze();
+};
+
+$("btnClear").onclick=()=>{
+log=[];
+ctxS={};
+
+save();
+saveCtx();
+
+renderLog();
+renderDiag();
+};
+
+$("btnReset").onclick=()=>{
+stats={};
+
+saveStats();
+renderLearn();
+};
+
+setInterval(tick,1000);
+window.addEventListener("resize",draw);
+
+renderLog();
+renderLearn();
+renderDiag();
+
+start();
+
 </script>
 </body>
 </html>
